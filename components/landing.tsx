@@ -6,7 +6,7 @@ import { getUploadConfig, RequestError, type ApiError } from "@/lib/client/api";
 import { savePdf } from "@/lib/client/pdf-store";
 import { SAMPLES } from "@/lib/sample-list";
 
-export function Landing({ samples }: { samples: { hash: string; title: string }[] }) {
+export function Landing({ sampleCount }: { sampleCount: number }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<"idle" | "over" | "checking">("idle");
@@ -35,23 +35,28 @@ export function Landing({ samples }: { samples: { hash: string; title: string }[
   const open = () => input.current?.click();
   const closed = config && !config.enabled;
 
+  const maxMb = Math.round((config?.maxBytes ?? 25 * 1024 * 1024) / 1024 / 1024);
+
   return (
     <div>
-      <div className="flex flex-wrap gap-2">
-        {!closed && <button type="button" className="btn btn-primary" onClick={open} disabled={state === "checking"}>{state === "checking" ? "Checking file…" : "Upload tender ↗"}</button>}
-        <a className={`btn ${closed ? "btn-primary" : ""}`} href="#samples">Try a sample ↗</a>
-      </div>
       {closed ? (
-        <p className="mt-4 max-w-sm text-ink-2">Live uploads are paused. The {samples.length} sample tenders below work in full.</p>
+        <>
+          <a className="btn btn-primary w-full sm:w-auto" href="#samples">Try a sample ↗</a>
+          <p className="mt-4 max-w-sm text-ink-2">Live uploads are paused. The {sampleCount} sample tenders below work in full.</p>
+        </>
       ) : (
         <div
           onDragOver={(event) => { event.preventDefault(); setState("over"); }}
           onDragLeave={() => setState("idle")}
           onDrop={(event) => { event.preventDefault(); setState("idle"); void take(event.dataTransfer.files[0]); }}
-          className={`mt-4 border border-dashed p-4 ${state === "over" ? "border-ink bg-surface" : ""}`}
+          className={`pointer-fine:border pointer-fine:border-dashed pointer-fine:border-ink-3 pointer-fine:p-5 ${state === "over" ? "bg-surface" : ""}`}
         >
-          <p>Drop a tender PDF here. The agent asks only what it needs and shows you the clause.</p>
-          <p className="mt-2 text-[13px] text-ink-2">Upload public tender documents only. PDF up to {Math.round((config?.maxBytes ?? 25 * 1024 * 1024) / 1024 / 1024)} MB. Your answers are kept in this browser, not on our server.</p>
+          <p className="mb-4 hidden text-lg font-medium pointer-fine:block">{state === "over" ? "Let go to check it" : "Drop your tender PDF here"}</p>
+          <div className="grid gap-2 sm:flex">
+            <button type="button" className="btn btn-primary" onClick={open} disabled={state === "checking"}>{state === "checking" ? "Checking file…" : "Choose tender PDF"}</button>
+            <a className="btn" href="#samples">Try a sample</a>
+          </div>
+          <p className="mt-4 max-w-md text-sm text-ink-2">Public tender documents only, up to {maxMb} MB. Your answers are kept in this browser, not on our server.</p>
         </div>
       )}
       <input ref={input} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-label="Tender PDF" onChange={(event) => { void take(event.target.files?.[0]); event.target.value = ""; }} />

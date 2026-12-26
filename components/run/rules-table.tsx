@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { ruleKey } from "@/lib/facts";
 import type { Assessment, Extraction, Requirement } from "@/lib/schema";
@@ -31,18 +32,18 @@ export function RulesTable({ extraction, assessments, confirmed, onConfirm }: Pr
 
   return (
     <section aria-label="Rules">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+      <div>
         <Label>Rules</Label>
-        <div className="flex flex-wrap gap-x-3" role="group" aria-label="Filter rules">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pt-2 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filter rules">
           {FILTERS.map(([name, test], i) => {
             const count = rows.filter((row) => test(row.status)).length;
-            return (i === 0 || count > 0) && <button key={name} type="button" aria-pressed={filter === i} onClick={() => setFilter(i)} className={`py-1 text-[13px] ${filter === i ? "font-semibold underline underline-offset-4" : "text-ink-2"}`}>{name} {count}</button>;
+            return (i === 0 || count > 0) && <button key={name} type="button" aria-pressed={filter === i} onClick={() => setFilter(i)} className={`tap shrink-0 border px-3 py-1 text-sm ${filter === i ? "border-ink bg-ink text-bg" : "text-ink-2"}`}>{name} {count}</button>;
           })}
         </div>
       </div>
       <div className="mt-2 border-t">
         {list(main)}
-        {routine.length > 0 && <details open={main.length === 0}><summary className="flex min-h-10 items-center border-b text-ink-2">{routine.length} routine papers and declarations</summary>{list(routine)}</details>}
+        {routine.length > 0 && <details open={main.length === 0}><summary className="flex min-h-12 items-center border-b text-ink-2">{routine.length} routine papers and declarations</summary>{list(routine)}</details>}
         {!shown.length && <p className="py-4 text-ink-2">No rules here.</p>}
       </div>
     </section>
@@ -56,11 +57,11 @@ function RuleRow({ row: { requirement, assessment, status }, hash, onConfirm }: 
   return (
     <li className="relative border-b" style={{ animation: "flash 0.6s" }}>
       <details className="group">
-        <summary className="grid min-h-10 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-2 sm:grid-cols-[1fr_92px] sm:pr-20">
+        <summary className="grid min-h-12 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[1fr_116px] sm:pr-20">
           <span className="line-clamp-2 group-open:line-clamp-none">{requirement.summary}{!requirement.mandatory && <span className="text-ink-2"> (optional)</span>}</span>
-          <StatusMark status={status} />
+          <span className="flex items-center justify-between gap-2"><StatusMark status={status} /><ChevronDown aria-hidden className="size-4 text-ink-2 transition-transform group-open:rotate-180" /></span>
         </summary>
-        <div className="grid gap-3 pb-4 text-[13px]">
+        <div className="grid gap-3 pb-4 text-sm">
           <p>{assessment.reason} {assessment.evidence && <span className="text-ink-2">{assessment.evidence}</span>}</p>
           {assessment.fix && <p><span className="text-ink-2">Next step: </span>{assessment.fix}</p>}
           <Clause name="The tender says" quote={requirement.quote} pages={requirement.pages} />
@@ -72,14 +73,14 @@ function RuleRow({ row: { requirement, assessment, status }, hash, onConfirm }: 
           ) : <p className="text-ink-2">{DECIDED[assessment.decidedBy]}{requirement.citation === "scanned" ? ". The page is a scan, so check the wording yourself." : "."}</p>}
         </div>
       </details>
-      {page && <span className="absolute right-0 top-2.5 hidden sm:block"><PageChip page={page} quote={quote} label={requirement.summary} /></span>}
+      {page && <span className="absolute right-0 top-3 hidden sm:block"><PageChip page={page} quote={quote} label={requirement.summary} /></span>}
     </li>
   );
 }
 
 const Clause = ({ name, quote, pages }: { name: string; quote: string; pages: number[] }) => (
-  <figure className="border-l-2 border-ink pl-3">
+  <figure>
     <figcaption className="text-ink-2">{name}{pages.map((page) => <PageChip key={page} page={page} quote={quote} label={name} />)}</figcaption>
-    <blockquote className="mono mt-1">“{quote}”</blockquote>
+    <blockquote className="quote mt-1">“{quote}”</blockquote>
   </figure>
 );

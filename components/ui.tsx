@@ -13,7 +13,7 @@ export function ThemeToggle() {
     writeRaw("theme", dark ? "dark" : "light");
   };
   return (
-    <button type="button" onClick={toggle} aria-label="Switch between light and dark" className="grid size-8 place-items-center">
+    <button type="button" onClick={toggle} aria-label="Switch between light and dark" className="tap grid size-9 place-items-center">
       <Moon aria-hidden className="size-4 dark:hidden" /><Sun aria-hidden className="hidden size-4 dark:block" />
     </button>
   );
@@ -34,7 +34,7 @@ export function Headline({ lead, punch, as: Tag = "h1" }: { lead: string; punch:
 }
 
 export const Stat = ({ value, label }: { value: React.ReactNode; label: string }) => (
-  <div><div className="stat tabular-nums">{value}</div><div className="mt-1 text-[13px] text-ink-2">{label}</div></div>
+  <div><div className="stat tabular-nums">{value}</div><div className="mt-1 text-sm text-ink-2">{label}</div></div>
 );
 
 export type RowStatus = Status | "needs_checking";
@@ -49,7 +49,7 @@ export const STATUS: Record<RowStatus, { word: string; color: string }> = {
 };
 
 export const StatusMark = ({ status }: { status: RowStatus }) => (
-  <span className="inline-flex items-center gap-2 whitespace-nowrap text-[13px]">
+  <span className="inline-flex items-center gap-2 whitespace-nowrap text-sm">
     <span aria-hidden className={`size-2 shrink-0 ${STATUS[status].color}`} />{STATUS[status].word}
   </span>
 );

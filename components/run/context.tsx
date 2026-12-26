@@ -17,7 +17,7 @@ export function PageChip({ page, quote = "", label }: { page: number; quote?: st
   return (
     <button
       type="button" onClick={() => show({ page, quote, label })} aria-label={`p.${page}${printed ? ` (printed ${printed})` : ""} ↗ ${label}`} title={printed ? `PDF page ${page}, printed ${printed}` : undefined}
-      className={`mono inline-block whitespace-nowrap px-1 underline-offset-3 hover:underline ${active ? "bg-ink text-bg" : ""}`}
+      className={`mono relative inline-block whitespace-nowrap px-1 underline-offset-3 after:absolute after:-inset-x-1 after:-inset-y-3 hover:underline pointer-fine:after:hidden ${active ? "bg-ink text-bg" : ""}`}
     >p.{page}{printed ? ` (printed ${printed})` : ""} ↗</button>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { X, ZoomIn, ZoomOut } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { loadPdf } from "@/lib/client/pdf-store";
@@ -9,14 +10,16 @@ import { useProof } from "./context";
 
 const PdfPage = dynamic(() => import("./pdf-page"), { ssr: false, loading: () => <Reading note="Opening the page" /> });
 
-type Props = { hash: string; sampleUrl?: string; pageCount?: number; reading: boolean };
+type Props = { hash: string; sampleUrl?: string; pageCount?: number; reading: boolean; onClose?: () => void };
+const ZOOM = 2;
 type Source = { kind: "pdf"; file: string } | { kind: "text"; pages: string[] } | { kind: "none" };
 
 /** The black panel: the tender page with the clause framed. Falls back to page text when the PDF isn't in this browser. */
-export function ProofPanel({ hash, sampleUrl, pageCount = 1, reading }: Props) {
+export function ProofPanel({ hash, sampleUrl, pageCount = 1, reading, onClose }: Props) {
   const { proof, show } = useProof();
   const [source, setSource] = useState<Source>();
   const [missed, setMissed] = useState<string>();
+  const [zoomed, setZoomed] = useState(false);
   const page = proof?.page ?? 1;
 
   useEffect(() => {
@@ -41,20 +44,24 @@ export function ProofPanel({ hash, sampleUrl, pageCount = 1, reading }: Props) {
   const quoteKey = `${page}:${proof?.quote ?? ""}`;
   return (
     <div className="on-black flex h-full flex-col bg-panel text-on-panel">
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
-        <span className="line-clamp-1 text-[13px]">{proof?.label ? `(${proof.label.replace(/\.$/, "")})` : "(Proof)"}</span>
-        <div className="flex shrink-0 items-center gap-1 text-[13px]">
-          <button type="button" className="px-2 py-1 disabled:opacity-40" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page">←</button>
+      <div className="flex items-center justify-between gap-3 px-4 py-2 lg:py-3">
+        <span className="line-clamp-1 text-sm">{proof?.label ? `(${proof.label.replace(/\.$/, "")})` : "(Proof)"}</span>
+        <div className="flex shrink-0 items-center text-sm">
+          <button type="button" className="tap px-2 py-1 disabled:opacity-40" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page">←</button>
           <span className="mono">{page} / {pageCount}</span>
-          <button type="button" className="px-2 py-1 disabled:opacity-40" onClick={() => go(page + 1)} disabled={page >= pageCount} aria-label="Next page">→</button>
+          <button type="button" className="tap px-2 py-1 disabled:opacity-40" onClick={() => go(page + 1)} disabled={page >= pageCount} aria-label="Next page">→</button>
+          {source?.kind === "pdf" && <button type="button" className="tap grid place-items-center px-2 py-1" onClick={() => setZoomed(!zoomed)} aria-pressed={zoomed} aria-label="Zoom in">{zoomed ? <ZoomOut aria-hidden className="size-5" /> : <ZoomIn aria-hidden className="size-5" />}</button>}
+          {onClose && <button type="button" className="tap grid place-items-center px-2 py-1" onClick={onClose} aria-label="Close"><X aria-hidden className="size-5" /></button>}
         </div>
       </div>
+      {/* A whole page is tiny on a phone, so the clause is repeated above it at reading size. */}
+      {proof?.quote && onClose && missed !== quoteKey && <blockquote className="mx-4 mb-3 max-h-[26dvh] shrink-0 overflow-auto bg-mark p-3 text-[15px] leading-snug text-[#141414]">“{proof.quote}”</blockquote>}
       {proof?.quote && missed === quoteKey && (
-        <div className="corners relative mx-5 mb-4 border border-on-panel p-3"><Corners /><p className="mono">“{proof.quote}”</p><p className="mt-1 text-[13px] text-panel-2">We couldn&apos;t frame this on the page. It is on page {page}.</p></div>
+        <div className="corners relative mx-5 mb-4 border border-on-panel p-3"><Corners /><p className="mono">“{proof.quote}”</p><p className="mt-1 text-sm text-panel-2">We couldn&apos;t frame this on the page. It is on page {page}.</p></div>
       )}
-      <div className="relative min-h-0 flex-1 overflow-auto px-4 pb-4 [scrollbar-gutter:stable]">
+      <div className="relative min-h-0 flex-1 overflow-auto overscroll-contain px-4 pb-[max(16px,env(safe-area-inset-bottom))] [scrollbar-gutter:stable]">
         {!source ? <Reading note="Opening the page" />
-          : source.kind === "pdf" ? <PdfPage file={source.file} page={page} quote={proof?.quote} onMissed={() => setMissed(quoteKey)} />
+          : source.kind === "pdf" ? <PdfPage file={source.file} page={page} quote={proof?.quote} zoom={zoomed ? ZOOM : 1} onMissed={() => setMissed(quoteKey)} />
           : source.kind === "text" ? <TextPage text={source.pages[page - 1] ?? ""} quote={proof?.quote} />
           : <Reading note={reading ? "Reading the tender" : "Upload the PDF again to see its pages here."} />}
         {reading && <PixelBlocks />}

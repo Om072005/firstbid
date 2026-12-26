@@ -12,57 +12,59 @@ const STEPS = [
 
 export default function Page() {
   return (
-    <main className="mx-auto max-w-[1440px] px-4 sm:px-6">
-      <div className="relative grid border-x lg:grid-cols-2">
-        <section className="order-2 flex flex-col justify-between gap-12 border-t p-5 sm:p-6 lg:order-1 lg:min-h-[400px] lg:border-r lg:border-t-0">
-          <div className="hidden font-display text-lg font-semibold tracking-tight lg:block">TenderLens</div>
-          <Landing samples={SAMPLES.map(({ hash, title }) => ({ hash, title }))} />
-        </section>
-        <section className="relative order-1 flex flex-col justify-between gap-14 p-5 sm:p-6 lg:order-2 lg:min-h-[400px]">
-          <div className="flex items-start justify-between gap-6">
-            <div><div className="mb-1 font-display text-lg font-semibold tracking-tight lg:hidden">TenderLens</div><Label>Eligibility check for first-time sellers</Label></div>
-            <nav className="flex items-center gap-4 text-[13px]" aria-label="Main">
-              <a className="link hidden sm:inline" href="#samples">Samples</a>
-              <a className="link hidden sm:inline" href="#how">How it works</a>
-              <Link className="link whitespace-nowrap" href="/facts">Your facts</Link>
-              <ThemeToggle />
-            </nav>
+    <main className="mx-auto max-w-[1440px] sm:px-6">
+      <header className="gutter flex min-h-14 items-center justify-between gap-4 sm:border-x">
+        <span className="font-display text-xl font-semibold tracking-tight">TenderLens</span>
+        <nav className="flex items-center gap-5 text-sm" aria-label="Main">
+          <a className="link hidden sm:inline" href="#samples">Samples</a>
+          <a className="link hidden sm:inline" href="#how">How it works</a>
+          <Link className="link tap inline-flex items-center whitespace-nowrap" href="/facts">Your facts</Link>
+          <ThemeToggle />
+        </nav>
+      </header>
+
+      <div className="relative grid border-t sm:border-x lg:min-h-[min(700px,calc(100dvh-120px))] lg:grid-cols-2">
+        <section className="gutter flex flex-col justify-between gap-8 pb-8 pt-8 sm:pb-10 lg:border-r lg:pt-12">
+          <div>
+            <Label>For first-time government sellers</Label>
+            <div className="mt-4"><Headline lead="You skipped bids you could have won." punch="Find out in a minute." /></div>
           </div>
-          <Crosshair className="left-0 top-full hidden lg:block" />
-          <Headline lead="You skipped bids you could have won." punch="Find out in a minute." />
+          <Landing sampleCount={SAMPLES.length} />
         </section>
-        <section className="order-4 flex flex-col justify-end border-t p-5 sm:p-6 lg:order-3 lg:min-h-[320px] lg:border-r">
-          <div className="grid grid-cols-3 gap-4">
-            <Stat value="1 min" label="to a verdict" /><Stat value="≤ 5" label="questions at a time" /><Stat value="0 forms" label="no sign-up needed" />
-          </div>
-        </section>
-        <section className="order-3 border-t p-5 sm:p-6 lg:order-4"><HeroPanel /></section>
+        <Crosshair className="left-1/2 top-full z-10 hidden lg:block" />
+        <section aria-label="What the agent finds"><HeroPanel /></section>
       </div>
 
-      <section id="samples" className="border-x border-t p-5 sm:p-6">
-        <Label>Three real tenders, three made-up sellers</Label>
+      <section className="gutter grid grid-cols-3 gap-4 border-t py-6 sm:border-x" aria-label="At a glance">
+        <Stat value="1 min" label="to a verdict" /><Stat value="≤ 5" label="questions at a time" /><Stat value="0 forms" label="no sign-up needed" />
+      </section>
+
+      <section id="samples" className="gutter border-t py-8 sm:border-x">
+        <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">No tender at hand? Be one of these sellers.</h2>
+        <p className="mt-2 text-ink-2">The tenders are real. The sellers are made up.</p>
         <div className="mt-6 grid gap-px border bg-rule md:grid-cols-3">
           {SAMPLES.map((sample) => (
-            <Link key={sample.hash} href={`/run/${sample.hash}?sample=1`} className="group flex flex-col gap-3 bg-bg p-5 hover:bg-surface">
-              <span className="text-[13px] text-ink-2">{sample.buyer}</span>
-              <span className="font-display text-2xl font-semibold leading-tight tracking-tight">{sample.title}</span>
+            <Link key={sample.hash} href={`/run/${sample.hash}?sample=1`} className="group flex flex-col gap-2 bg-bg p-5 transition-colors hover:bg-surface active:bg-surface">
+              <span className="font-display text-xl font-semibold leading-tight tracking-tight lg:text-2xl">{sample.seller}</span>
               <span className="text-ink-2">{sample.lesson}</span>
-              <span className="mono mt-auto border-t pt-3">You are: {sample.seller}</span>
-              <span className="text-[13px] font-medium">Open sample ↗</span>
+              <span className="mt-auto flex items-end justify-between gap-3 border-t pt-3 text-sm">
+                <span><span className="block font-medium">{sample.title}</span><span className="text-ink-2">{sample.buyer}</span></span>
+                <span aria-hidden className="text-lg transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">↗</span>
+              </span>
             </Link>
           ))}
         </div>
       </section>
 
-      <section id="how" className="border-x border-t p-5 sm:p-6">
-        <Label>How it works</Label>
-        <div className="mt-6 grid gap-8 md:grid-cols-3">
+      <section id="how" className="gutter border-t py-8 sm:border-x">
+        <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">How it works</h2>
+        <div className="mt-6 grid gap-6 md:grid-cols-3 md:gap-8">
           {STEPS.map(([title, text]) => (
-            <div key={title}><h2 className="font-display text-2xl font-semibold tracking-tight">{title}</h2><p className="mt-2 max-w-prose text-ink-2">{text}</p></div>
+            <div key={title} className="border-t border-ink pt-3"><h3 className="text-lg font-semibold">{title}</h3><p className="mt-1 max-w-prose text-ink-2">{text}</p></div>
           ))}
         </div>
       </section>
-      <footer className="border-x border-t p-5 text-[13px] text-ink-2 sm:px-6">{DISCLAIMER}</footer>
+      <footer className="gutter border-t pb-[max(20px,env(safe-area-inset-bottom))] pt-5 text-sm text-ink-2 sm:border-x">{DISCLAIMER}</footer>
     </main>
   );
 }

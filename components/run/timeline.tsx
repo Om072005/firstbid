@@ -2,7 +2,8 @@
 
 import type { Stage } from "@/lib/agent/pipeline";
 import type { RunState } from "@/lib/client/use-run";
-import { Label } from "@/components/ui";
+import StatusMark from "@/components/reactbits/StatusMark";
+import ThoughtLine from "@/components/reactbits/ThoughtLine";
 
 const NAMES: [Stage, string][] = [
   ["inspect", "Inspect the PDF"], ["extract", "Read rules and exemptions"], ["locate", "Find each quote on its page"], ["resolve", "Follow references"],
@@ -13,28 +14,39 @@ export function Timeline({ run }: { run: RunState & { cancel: () => void } }) {
   if (run.phase === "ready") {
     const rules = run.requirements.length;
     return (
-      <p className="mono flex flex-wrap gap-x-3" aria-live="polite">
-        <span>■ Read {run.meta?.pageCount} pages, found {rules} rules</span>
+      <p className="flex flex-wrap gap-x-3 text-sm" aria-live="polite">
+        <span>Read {run.meta?.pageCount} pages, found {rules} rules</span>
         <span className="text-ink-2">{run.live ? "just now" : run.extraction?.promptVersion === "samples" ? "checked by hand" : "from an earlier read"}</span>
       </p>
     );
   }
+  const label = run.phase === "waiting" ? "Joining a run in progress" : run.phase === "uploading" ? "Sending the PDF" : run.phase === "running" ? "Reading your tender" : "Opening the tender";
   return (
-    <div aria-live="polite">
-      <div className="flex items-center justify-between"><Label>Agent</Label><button type="button" className="link text-[13px]" onClick={run.cancel}>Cancel</button></div>
-      <ol className="mono mt-2">
-        {(run.phase === "uploading" || run.phase === "loading" || run.phase === "waiting") && (
-          <Row mark="+" name={run.phase === "waiting" ? "Waiting for a run already under way" : run.phase === "uploading" ? "Send the PDF" : "Look for an earlier read"} note={run.phase === "uploading" && run.percent ? `${run.percent}%` : "running"} />
-        )}
-        {run.live && NAMES.map(([stage, name]) => {
-          const state = run.stages[stage];
-          return <Row key={stage} dim={!state} mark={state?.status === "done" ? "■" : state?.status === "failed" ? "×" : state ? "+" : "·"} name={state?.detail ? `${name}: ${state.detail}` : name} note={state?.status === "running" ? "running" : seconds(state?.ms)} />;
-        })}
-      </ol>
+    <div>
+      <div className="flex min-h-9 items-center justify-between gap-4">
+        {run.phase === "error" ? <span className="font-medium">Stopped</span> : <ThoughtLine key="working" label={label} glyph="dot" collapsible={false} fontSize={16} />}
+        {run.phase !== "error" && <button type="button" className="link tap text-sm" onClick={run.cancel}>Cancel</button>}
+      </div>
+      {run.live && (
+        <>
+          <ol className="mt-1 text-sm" aria-live="polite">
+            <Row status={run.phase === "uploading" ? "running" : "done"} progress={run.phase === "uploading" ? run.percent / 100 : undefined} name="Send the PDF" note={run.phase === "uploading" ? `${run.percent}%` : ""} />
+            {NAMES.map(([stage, name]) => {
+              const state = run.stages[stage];
+              return <Row key={stage} status={state?.status ?? "pending"} name={state?.detail ? `${name}: ${state.detail}` : name} note={seconds(state?.ms)} />;
+            })}
+          </ol>
+          {run.phase !== "error" && <p className="mt-2 text-sm text-ink-2">Usually under a minute. Rules appear below as it finds them.</p>}
+        </>
+      )}
     </div>
   );
 }
 
-const Row = ({ mark, name, note, dim }: { mark: string; name: string; note: string; dim?: boolean }) => (
-  <li className={`flex justify-between gap-4 py-0.5 ${dim ? "text-ink-2" : ""}`}><span><span aria-hidden className="inline-block w-5">{mark}</span>{name}</span><span className="text-ink-2">{note}</span></li>
+type RowProps = { status: "pending" | "running" | "done" | "failed"; progress?: number; name: string; note: string };
+const Row = ({ status, progress, name, note }: RowProps) => (
+  <li className={`flex min-h-8 items-center gap-3 ${status === "pending" ? "text-ink-2" : ""}`}>
+    <StatusMark status={status} progress={progress} size={18} doneColor="var(--ok)" errorColor="var(--bad)" />
+    <span className="flex-1">{name}</span><span className="tabular-nums text-ink-2">{note}</span>
+  </li>
 );

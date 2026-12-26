@@ -8,26 +8,29 @@ import "./pdfjs";
 import { matchSpans } from "@/lib/pdf/match-spans";
 import { Corners } from "@/components/ui";
 
-type Props = { file: string; page: number; quote?: string; onMissed: () => void };
+type Props = { file: string; page: number; quote?: string; zoom: number; onMissed: () => void };
 type Box = { key: string; top: number; left: number; width: number; height: number };
 const PAD = 6;
+const SMALL_PAGE_PX = 600;
 const RETRY_MS = 60;
 const MAX_TRIES = 60;
 
 /** Where the quote sits inside the frame, or undefined while this page's text isn't there yet. */
 function findQuote(frame: HTMLElement, page: number, quote: string): Omit<Box, "key"> | undefined {
+  // On a phone the print is tiny, and a full margin would cover the next line.
+  const pad = frame.clientWidth < SMALL_PAGE_PX ? PAD / 3 : PAD;
   const spans = [...frame.querySelectorAll<HTMLElement>(`[data-page-number="${page}"] .react-pdf__Page__textContent span[role='presentation']`)];
   const rects = matchSpans(quote, spans.map((span) => span.textContent ?? "")).map((i) => spans[i].getBoundingClientRect()).filter((rect) => rect.width > 0);
   if (!rects.length) return undefined;
   const origin = frame.getBoundingClientRect();
-  const top = Math.min(...rects.map((rect) => rect.top)) - origin.top - PAD;
-  const left = Math.max(0, Math.min(...rects.map((rect) => rect.left)) - origin.left - PAD);
-  const right = Math.min(origin.width, Math.max(...rects.map((rect) => rect.right)) - origin.left + PAD);
-  return { top, left, width: right - left, height: Math.max(...rects.map((rect) => rect.bottom)) - origin.top + PAD - top };
+  const top = Math.min(...rects.map((rect) => rect.top)) - origin.top - pad;
+  const left = Math.max(0, Math.min(...rects.map((rect) => rect.left)) - origin.left - pad);
+  const right = Math.min(origin.width, Math.max(...rects.map((rect) => rect.right)) - origin.left + pad);
+  return { top, left, width: right - left, height: Math.max(...rects.map((rect) => rect.bottom)) - origin.top + pad - top };
 }
 
 /** One PDF page with a selection box drawn round the quote, using the text layer's own positions. */
-export default function PdfPage({ file, page, quote, onMissed }: Props) {
+export default function PdfPage({ file, page, quote, zoom, onMissed }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [box, setBox] = useState<Box>();
@@ -62,11 +65,11 @@ export default function PdfPage({ file, page, quote, onMissed }: Props) {
   useEffect(() => {
     if (!visible || !frame.current) return;
     const scroller = frame.current.parentElement!;
-    scroller.scrollTo({ top: visible.top - scroller.clientHeight / 3, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    scroller.scrollTo({ top: visible.top - scroller.clientHeight / 3, left: visible.left - PAD, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [visible]);
 
   return (
-    <div ref={frame} className="relative">
+    <div ref={frame} className="relative" style={{ width: `${zoom * 100}%` }}>
       {width > 0 && (
         <Document file={file} loading={<p className="mono p-6">Opening the PDF</p>} error={<p className="mono p-6">This page can&apos;t be shown here.</p>}>
           <Page pageNumber={page} width={width} renderAnnotationLayer={false} loading={<div className="skeleton aspect-[1/1.41] w-full" />} className="dark:[&_canvas]:brightness-90" />
@@ -75,7 +78,7 @@ export default function PdfPage({ file, page, quote, onMissed }: Props) {
       {visible && (
         <motion.div
           key={visible.key} aria-hidden initial={{ clipPath: "inset(-8px 100% 100% -8px)" }} animate={{ clipPath: "inset(-8px -8px -8px -8px)" }} transition={{ duration: 0.2 }}
-          className="corners pointer-events-none absolute z-10 border-2 border-panel bg-[#ffe45c]/30 [&>i]:bg-panel"
+          className="corners pointer-events-none absolute z-10 border-2 border-panel bg-mark/35 [&>i]:bg-panel"
           style={{ top: visible.top, left: visible.left, width: visible.width, height: visible.height }}
         ><Corners /></motion.div>
       )}

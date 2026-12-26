@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import SpringCheck from "@/components/reactbits/SpringCheck";
 import { draftCoverLetter, findPlaceholders } from "@/lib/cover-letter";
 import { buildCalendar } from "@/lib/ics";
 import type { BusinessFacts, ChecklistItem, Evaluation, Extraction, TraceStep } from "@/lib/schema";
@@ -19,9 +20,9 @@ export function DetailTabs(props: Props) {
     document.getElementById(`tab-${next}`)?.focus();
   };
   return (
-    <section aria-label="Details">
-      <div role="tablist" aria-label="Details" className="no-print flex overflow-x-auto border-b" onKeyDown={move}>
-        {TABS.map((name, i) => <button key={name} id={`tab-${i}`} role="tab" type="button" aria-selected={tab === i} aria-controls="tab-panel" tabIndex={tab === i ? 0 : -1} onClick={() => setTab(i)} className={`whitespace-nowrap border-b-2 px-3 py-2 text-[13px] ${tab === i ? "border-ink font-semibold" : "border-transparent text-ink-2"}`}>{name}</button>)}
+    <section id="details" aria-label="Details">
+      <div role="tablist" aria-label="Details" className="no-print -mx-4 flex overflow-x-auto border-b px-4 [scrollbar-width:none] sm:mx-0 sm:px-0" onKeyDown={move}>
+        {TABS.map((name, i) => <button key={name} id={`tab-${i}`} role="tab" type="button" aria-selected={tab === i} aria-controls="tab-panel" tabIndex={tab === i ? 0 : -1} onClick={() => setTab(i)} className={`tap whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tab === i ? "border-ink font-semibold" : "border-transparent text-ink-2"}`}>{name}</button>)}
       </div>
       <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="pt-4">
         {tab === 0 && <Checklist {...props} />}
@@ -46,10 +47,10 @@ function Checklist({ evaluation, onAnswer }: Props) {
           const have = item.state === "have";
           return (
             <li key={item.field} className="border-b">
-              <label className="flex min-h-10 items-center gap-3 py-2">
-                <input type="checkbox" className="size-4 accent-[var(--ink)]" checked={have} onChange={() => onAnswer(item.field, !have)} />
-                <span className="flex-1">{item.doc}</span><span className="text-[13px] text-ink-2">{item.note ?? STATE[item.state]}</span>
-              </label>
+              <div className="flex items-center justify-between gap-4 py-1">
+                <SpringCheck label={item.doc} checked={have} onChange={() => onAnswer(item.field, !have)} strike="none" color="var(--ink)" fillColor="var(--ink)" checkColor="var(--bg)" boxSize={22} boxRadius={3} fontSize={16} className="min-w-0 flex-1 !tracking-normal !font-normal" />
+                <span className="shrink-0 text-right text-sm text-ink-2 max-sm:max-w-28">{item.note ?? STATE[item.state]}</span>
+              </div>
             </li>
           );
         })}
@@ -73,7 +74,7 @@ function Deadlines({ evaluation, extraction }: Props) {
     <>
       <ul className="border-t">
         {deadlines.map((item, i) => (
-          <li key={i} className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 border-b py-2">
+          <li key={i} className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 border-b py-2">
             <span>{item.label} {item.page && <PageChip page={item.page} quote={item.raw} label={item.label} />}</span>
             <span>{item.at ? `${when(item.at)} IST` : item.raw} <span className="text-ink-2">{item.closed ? "· passed" : item.daysLeft !== undefined ? `· ${item.daysLeft} days` : ""}</span></span>
           </li>
@@ -99,7 +100,7 @@ function CoverLetter({ extraction, evaluation, facts }: Props) {
   return (
     <>
       <p className="text-ink-2">{blanks.length ? `${blanks.length} blank${blanks.length > 1 ? "s" : ""} to fill before you can copy: ${blanks.slice(0, 3).join(", ")}${blanks.length > 3 ? "…" : ""}` : "Ready to copy."}</p>
-      <textarea value={text} onChange={(event) => { setText(event.target.value); setCopied(false); }} aria-label="Cover letter" rows={18} className="mt-2 w-full border bg-surface p-4 text-sm leading-relaxed" />
+      <textarea value={text} onChange={(event) => { setText(event.target.value); setCopied(false); }} aria-label="Cover letter" rows={18} className="mt-2 w-full border bg-surface p-4 text-base leading-relaxed" />
       <button type="button" className="btn btn-primary mt-2" disabled={blanks.length > 0} onClick={() => void copy()}>{copied ? "Copied" : "Copy letter"}</button>
     </>
   );
