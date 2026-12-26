@@ -4,7 +4,7 @@ import type { BooleanField, Exemption, Requirement, Rule, TenderMeta, Warning } 
 import { closingTime } from "@/lib/rules/deadlines";
 import { parseTenderDate } from "@/lib/rules/dates";
 import { formatInr, parseInr } from "@/lib/rules/normalize-inr";
-import { applyGemFields, readGemFields } from "./gem-fields";
+import { applyGemFields, grantEmdWaiver, grantGemFields, readGemFields } from "./gem-fields";
 import { toRule, type RawExtraction, type RawRequirement } from "./raw-schema";
 
 /** Stage 4: everything between the model's raw reply and rules the verdict can use. All code. */
@@ -70,10 +70,16 @@ const validPage = (page: number | undefined, { pageTexts }: Pages) =>
 /** Models sometimes list "MSEs are exempt" or a ranking preference as if it were a condition. Neither is a rule. */
 export function isRealRule(raw: RawRequirement): boolean {
   const { kind, field } = raw.rule;
+  // GeM prints these notes in every bid: one for bidders from other countries, one for sellers who opt in to invoice discounting.
+  if (/land border|\bTReDS\b/i.test(`${raw.summary} ${raw.quote}`)) return false;
   if (!["boolean", "freeform", "one_of"].includes(kind) || field === "isMse") return true;
   if (/\b(exempt(?:ed|ion)?|relax(?:ed|ation)|purchase preference)\b/i.test(raw.summary)) return false;
   return !/traders are excluded|purchase preference|to qualify as a class/i.test(raw.quote);
 }
+
+const ANNOUNCES_WORKS = /past experience of similar services required/i;
+/** GeM prints "office required in the consignee's State: Yes" and "Name of states: Uttar Pradesh" as two fields of one rule. */
+const OFFICE_FIELD = /geographic(?:al)? presence/i;
 
 /** Folds repeats of one rule into a single row, and marks disagreeing numbers as a conflict. */
 export function mergeRequirements(requirements: Requirement[], pageTexts: string[] = []): Requirement[] {
@@ -84,7 +90,13 @@ export function mergeRequirements(requirements: Requirement[], pageTexts: string
     else merged[at] = combine(merged[at], next);
   }
   const fields = readGemFields(pageTexts);
-  return spreadExemptions(merged).map((item, i) => ({ ...item, exemptions: applyGemFields(item.rule, item.exemptions, fields), id: `R${String(i + 1).padStart(2, "0")}` }));
+  // GeM's "Past Experience of Similar Services required: Yes" only announces the works rule printed further on.
+  const rules = merged.some((item) => item.rule.kind === "similar_works") ? merged.filter((item) => !(item.rule.kind === "freeform" && ANNOUNCES_WORKS.test(item.quote))) : merged;
+  const granted = (item: Requirement) => {
+    const printed = applyGemFields(item.rule, item.exemptions, fields);
+    return grantEmdWaiver(item.rule, isOem(item) ? printed : grantGemFields(item.rule, printed, fields), pageTexts);
+  };
+  return spreadExemptions(rules).map((item, i) => ({ ...item, exemptions: granted(item), id: `R${String(i + 1).padStart(2, "0")}` }));
 }
 
 /** Rules a waiver covers when its own words name a whole group, such as "Experience Criteria". */
@@ -116,7 +128,7 @@ function sameSubject(a: Requirement, b: Requirement): boolean {
     case "one_of": return JSON.stringify(a.rule) === JSON.stringify(b.rule);
     case "document": return a.rule.docType === (b.rule as typeof a.rule).docType && !["other", "undertaking", "quality_certificate"].includes(a.rule.docType);
     case "similar_works": return JSON.stringify(a.rule.options) === JSON.stringify((b.rule as typeof a.rule).options) || areAlternatives(a, b);
-    case "freeform": return plain(a.quote) === plain(b.quote) || plain(a.summary) === plain(b.summary);
+    case "freeform": return (OFFICE_FIELD.test(a.quote) && OFFICE_FIELD.test(b.quote)) || plain(a.quote) === plain(b.quote) || plain(a.summary) === plain(b.summary);
   }
 }
 
@@ -149,6 +161,11 @@ const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 function combine(a: Requirement, b: Requirement): Requirement {
   if (a.rule.kind === "similar_works" && areAlternatives(a, b)) return joinAlternatives(a, b);
+  // Of the two office fields, keep the one that names the state.
+  if (a.rule.kind === "freeform" && OFFICE_FIELD.test(a.quote) && OFFICE_FIELD.test(b.quote)) {
+    const named = /name of states/i.test(b.quote) ? b : a;
+    return { ...named, pages: [...new Set([...a.pages, ...b.pages])] };
+  }
   const [strict, loose] = strictness(b.rule) > strictness(a.rule) ? [b, a] : [a, b];
   // A rupee figure and a share of the estimate can't be ranked, so they always count as a disagreement.
   const differs = strictness(a.rule) !== strictness(b.rule) || isShare(a.rule) !== isShare(b.rule);

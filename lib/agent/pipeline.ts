@@ -59,6 +59,7 @@ export async function runExtraction({ bytes, hash, emit = () => {}, now = new Da
   const raw = { ...extracted.raw, requirements: [...extracted.raw.requirements, ...extras, ...readReservation(inspection.pageTexts)], dates: [...extracted.raw.dates, ...(missed?.dates ?? [])] };
 
   const meta = toMeta(raw, inspection);
+  if (!raw.requirements.length && !raw.dates.length && !meta.tenderRef && !meta.emdRaw && !extracted.missingPages.length) throw new AppError("not_a_tender");
   emit({ type: "meta", meta });
 
   const located = await stage("locate", () => tracer.run(

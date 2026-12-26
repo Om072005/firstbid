@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { isRealRule, mergeRequirements, toMeta, toRequirement } from "@/lib/agent/assemble";
-import { applyGemFields, readGemFields, readReservation } from "@/lib/agent/gem-fields";
+import { applyGemFields, grantEmdWaiver, grantGemFields, readGemFields, readReservation } from "@/lib/agent/gem-fields";
 import { RawExtractionSchema, RawRequirementSchema } from "@/lib/agent/raw-schema";
 import { resolveReferences } from "@/lib/agent/resolve-references";
 import { createTracer } from "@/lib/agent/trace";
@@ -139,7 +139,7 @@ describe("GeM relaxations", () => {
 describe("GeM exemption fields overrule the model", () => {
   const field = (text: string) => readGemFields([text]);
   test("are read through the Hindi between label and answer", () => {
-    expect(field("MSE Exemption for Years of Experience and Turnover/ अनुभव No Startup Exemption for Turnover/ छूट Yes | Complete")).toEqual([
+    expect(field("MSE Exemption for Years of Experience and Turnover/ अनुभव No Startup Exemption for Turnover/ छूट Yes | Complete")).toMatchObject([
       { who: "mse", experience: true, turnover: true, answer: "no" }, { who: "startup", experience: false, turnover: true, answer: "complete" },
     ]);
   });
@@ -148,10 +148,39 @@ describe("GeM exemption fields overrule the model", () => {
     expect(applyGemFields(TURNOVER_RULE, [exemption("mse"), exemption("startup")], no).map((item) => item.who)).toEqual(["startup"]);
     expect(applyGemFields({ kind: "min_years_experience", years: 3 }, [exemption("mse")], no)).toHaveLength(1);
   });
+  test("a printed Yes | Complete adds the exemption the model missed, with the field as its quote", () => {
+    const fields = field("Bid Details MSE Relaxation for Years Of Experience\nand Turnover\n\nYes | Complete");
+    const works = { kind: "similar_works" as const, options: [{ count: 1, pctOfEstimate: 80 }], withinYears: 3 };
+    expect(grantGemFields(works as never, [], fields)).toMatchObject([{ who: "mse", effect: "waived", pages: [1], quote: "MSE Relaxation for Years Of Experience and Turnover" }]);
+    expect(grantGemFields(works as never, [exemption("mse")], fields)).toHaveLength(1);
+    expect(grantGemFields({ kind: "freeform", text: "An office" }, [], fields)).toEqual([]);
+    expect(grantGemFields(TURNOVER_RULE, [], field("MSE Relaxation for Turnover Yes"))).toEqual([]);
+  });
+  test("an exemption whose own quote says No is dropped, even on a scan with no page text", () => {
+    const refused = { ...exemption("mse"), quote: "MSE Relaxation for Years of Experience and Turnover: No", citation: "scanned" as const };
+    expect(applyGemFields({ kind: "min_years_experience", years: 3 }, [refused], [])).toEqual([]);
+    expect(applyGemFields(TURNOVER_RULE, [{ ...refused, quote: "MSE Relaxation for Turnover: Yes | Complete" }], [])).toHaveLength(1);
+  });
+  test("a form's lead-in and its split office fields don't become extra questions", () => {
+    const pages = { pageTexts: ["Past Experience of Similar Services required Yes. 3 works of 40%. Is Geographical presence of the registered office required Yes. Name of states/ UT for geographical presence is required West Bengal"], scannedPages: [] };
+    const read = (quote: string, rule: object) => toRequirement(RawRequirementSchema.parse({ category: "other", summary: quote, quote, rule }), 0, pages, []);
+    const merged = mergeRequirements([
+      read("Past Experience of Similar Services required Yes", { kind: "freeform" }), read("3 works of 40%", { kind: "similar_works", years: 3, options: [{ count: 3, pctOfEstimate: 40 }] }),
+      read("Is Geographical presence of the registered office required Yes", { kind: "freeform" }), read("Name of states/ UT for geographical presence is required West Bengal", { kind: "freeform" }),
+    ]);
+    expect(merged.map((item) => item.rule.kind)).toEqual(["similar_works", "freeform"]);
+    expect(merged[1].summary).toContain("West Bengal");
+  });
+  test("the standard bid security waiver is read in code and shuts traders out", () => {
+    const page = "EMD EXEMPTION: ... Under MSE category, only manufacturers for goods and\nService Providers for Services are eligible for exemption from EMD. Traders are excluded from the purview";
+    expect(grantEmdWaiver({ kind: "document", docType: "emd_proof" }, [], ["", page])).toMatchObject([{ who: "mse", pages: [2], excludedRoles: ["reseller", "authorised_dealer"] }]);
+    expect(grantEmdWaiver(TURNOVER_RULE, [], ["", page])).toEqual([]);
+  });
   test("preferences and shares of quantity aren't eligibility rules", () => {
     const parse = (quote: string, rule: object) => RawRequirementSchema.parse({ category: "other", summary: "A rule.", quote, rule });
     expect(isRealRule(parse("Traders are excluded from the purview of this Policy", { kind: "one_of", field: "supplierRole", allowed: ["oem"] }))).toBe(false);
     expect(isRealRule(parse("reserved for Micro and Small Enterprises. Traders are excluded", { kind: "boolean", field: "isMse", expected: true }))).toBe(true);
+    expect(isRealRule(parse("a bidder of a country which shares a land border with India", { kind: "freeform" }))).toBe(false);
     const quote = "supplied same products for 50% of bid quantity";
     expect(toRequirement(parse(quote, { kind: "similar_works", years: 3, options: [{ count: 1, pctOfEstimate: 50 }] }), 0, { pageTexts: [quote], scannedPages: [] }, []).rule.kind).toBe("freeform");
   });
