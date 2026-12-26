@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { mergeRequirements, toMeta, toRequirement } from "@/lib/agent/assemble";
+import { isRealRule, mergeRequirements, toMeta, toRequirement } from "@/lib/agent/assemble";
+import { applyGemFields, readGemFields, readReservation } from "@/lib/agent/gem-fields";
 import { RawExtractionSchema, RawRequirementSchema } from "@/lib/agent/raw-schema";
 import { resolveReferences } from "@/lib/agent/resolve-references";
 import { createTracer } from "@/lib/agent/trace";
@@ -112,4 +113,60 @@ describe("rules that can't be right", () => {
     const [settled] = await resolveReferences({ requirements: [{ ...bad, mandatory: false }], inspection: {} as never, tracer: createTracer() });
     expect(settled.rule.kind).toBe("freeform");
   });
+});
+
+describe("GeM relaxations", () => {
+  const quote = 'the bidder shall be relaxed from the eligibility criteria of "Bidder Turnover"';
+  const read = (field: string) => toRequirement(RawRequirementSchema.parse({
+    category: "turnover", summary: "Turnover.", quote: "Turnover of 50 lakh required", rule: { kind: "min_amount", field: "turnover", amount: "50", unit: "lakh" },
+    exemptions: [{ who: "mse", effect: "relaxed", quote }],
+  }), 0, { pageTexts: [`Turnover of 50 lakh required. ${field} ${quote}`], scannedPages: [] }, []);
+  const small = facts({ msme: { udyamRegistered: true, category: "micro" }, turnover: turnover(1e6, 1e6, 1e6) });
+  test("a complete one is a waiver", () => {
+    const rule = read("MSE Relaxation for Years Of Experience and Turnover Yes | Complete");
+    expect(rule.exemptions[0].effect).toBe("waived");
+    expect(run([rule], small).assessments[0].status).toBe("met_by_exemption");
+  });
+  test("one without a figure is unclear, never a rejection", () => {
+    const rule = read("MSE Relaxation for Turnover Yes | Partial. Startup Relaxation for Turnover Yes | Complete");
+    expect(rule.exemptions[0].effect).toBe("relaxed");
+    expect(run([rule], small).verdict).toBe("cannot_determine");
+  });
+});
+
+describe("GeM exemption fields overrule the model", () => {
+  const field = (text: string) => readGemFields([text]);
+  test("are read through the Hindi between label and answer", () => {
+    expect(field("MSE Exemption for Years of Experience and Turnover/ अनुभव No Startup Exemption for Turnover/ छूट Yes | Complete")).toEqual([
+      { who: "mse", experience: true, turnover: true, answer: "no" }, { who: "startup", experience: false, turnover: true, answer: "complete" },
+    ]);
+  });
+  test("a printed No removes the exemption, only for what the field covers", () => {
+    const no = field("MSE Exemption for Turnover No");
+    expect(applyGemFields(TURNOVER_RULE, [exemption("mse"), exemption("startup")], no).map((item) => item.who)).toEqual(["startup"]);
+    expect(applyGemFields({ kind: "min_years_experience", years: 3 }, [exemption("mse")], no)).toHaveLength(1);
+  });
+  test("preferences and shares of quantity aren't eligibility rules", () => {
+    const parse = (quote: string, rule: object) => RawRequirementSchema.parse({ category: "other", summary: "A rule.", quote, rule });
+    expect(isRealRule(parse("Traders are excluded from the purview of this Policy", { kind: "one_of", field: "supplierRole", allowed: ["oem"] }))).toBe(false);
+    expect(isRealRule(parse("reserved for Micro and Small Enterprises. Traders are excluded", { kind: "boolean", field: "isMse", expected: true }))).toBe(true);
+    const quote = "supplied same products for 50% of bid quantity";
+    expect(toRequirement(parse(quote, { kind: "similar_works", years: 3, options: [{ count: 1, pctOfEstimate: 50 }] }), 0, { pageTexts: [quote], scannedPages: [] }, []).rule.kind).toBe("freeform");
+  });
+});
+
+test("the manufacturer's turnover isn't checked against the seller's", () => {
+  const read = (summary: string) => toRequirement(RawRequirementSchema.parse({ category: "turnover", summary, quote: summary, rule: { kind: "min_amount", field: "turnover", amount: "100", unit: "lakh" } }), 0, { pageTexts: [summary], scannedPages: [] }, []).rule.kind;
+  expect(read("OEM average annual turnover of 100 lakh.")).toBe("freeform");
+  expect(read("Bidder average annual turnover of 100 lakh.")).toBe("min_amount");
+});
+
+test("a bid reserved for small enterprises is read in code, across line breaks, and merges with the model's own", () => {
+  const pages = ["Page one", "Procurement under this bid is reserved for\npurchase from Micro and Small Enterprises whose credentials are validated"];
+  const [raw] = readReservation(pages);
+  expect(raw).toMatchObject({ page: 2, rule: { field: "isMse" } });
+  const rule = toRequirement(raw, 0, { pageTexts: pages, scannedPages: [] }, []);
+  expect(rule.citation).toBe("verified");
+  expect(mergeRequirements([rule, rule])).toHaveLength(1);
+  expect(readReservation(["Purchase preference will be given to Micro and Small Enterprises"])).toEqual([]);
 });

@@ -32,6 +32,13 @@ export function assessRequirement(requirement: Requirement, facts: BusinessFacts
   // A relaxed figure the user still misses decides nothing while another exemption is open.
   const best = relaxed.find(({ result }) => result.status !== "not_met")?.result ?? relaxed[0]?.result ?? base;
   const open = checks.filter(({ qualifies }) => qualifies === "unknown");
+  const unsized = granted.find(({ exemption }) => exemption.effect === "relaxed" && !exemption.relaxedTo);
+  if (unsized && best.status === "not_met") {
+    return {
+      ...common, ...best, status: "unclear", confidence: 0.5, exemptionIndex: unsized.index,
+      reason: `This tender relaxes the rule for you as ${HOLDER[unsized.exemption.who]}, but not by how much. ${best.reason}`, fix: "Ask the buyer what applies to you.",
+    };
+  }
   const exemptionNeeds = unique(open.flatMap(({ needs }) => needs));
   if (exemptionNeeds.length) {
     return {

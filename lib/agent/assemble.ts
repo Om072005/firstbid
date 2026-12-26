@@ -4,6 +4,7 @@ import type { BooleanField, Exemption, Requirement, Rule, TenderMeta, Warning } 
 import { closingTime } from "@/lib/rules/deadlines";
 import { parseTenderDate } from "@/lib/rules/dates";
 import { formatInr, parseInr } from "@/lib/rules/normalize-inr";
+import { applyGemFields, readGemFields } from "./gem-fields";
 import { toRule, type RawExtraction, type RawRequirement } from "./raw-schema";
 
 /** Stage 4: everything between the model's raw reply and rules the verdict can use. All code. */
@@ -17,7 +18,7 @@ export function toRequirement(raw: RawRequirement, index: number, pages: Pages, 
   const located = locateQuote(raw.quote, pages.pageTexts, pages.scannedPages, hint);
   const pointsTo = raw.pointsTo?.trim() || (POINTER.test(raw.quote) && raw.rule.kind === "freeform" ? raw.quote.match(POINTER)?.[0] : undefined);
   const typed = toRule(raw.rule, raw.summary);
-  const rule = fitsWords(typed, `${raw.quote} ${raw.summary}`) ? typed : { kind: "freeform" as const, text: raw.summary };
+  const rule = fitsWords(typed, `${raw.quote} ${raw.summary}`) && !isMakersFigure(typed, raw.summary) ? typed : { kind: "freeform" as const, text: raw.summary };
   return {
     id: `R${String(index + 1).padStart(2, "0")}`,
     lotId: lotIds.includes(raw.lot) ? raw.lot : "all",
@@ -25,17 +26,25 @@ export function toRequirement(raw: RawRequirement, index: number, pages: Pages, 
     pages: located.pages, citation: located.citation, pageHint: hint,
     mandatory: raw.mandatory, standard: raw.standard,
     rule,
-    exemptions: raw.exemptions.map((item) => toExemption(item, pages)),
+    exemptions: applyGemFields(rule, raw.exemptions.map((item) => toExemption(item, pages)), readGemFields(pages.pageTexts)),
     ...(pointsTo ? { pointsTo } : contradictsItself(rule) ? { pointsTo: "the table of similar works and their values" } : {}),
   };
 }
 
 /** Words a yes/no rule's text has to contain, so a stray clause can't pass as, say, a blacklisting rule. */
 const FIELD_WORDS: Partial<Record<BooleanField, RegExp>> = {
-  notBlacklisted: /black\s*-?list|debar|banned|suspend/i, notInsolvent: /liquidat|insolv|bankrupt|receiver|winding/i, noPendingLitigation: /litigat|legal|court|dispute|arbitrat/i,
+  registeredInIndia: /india|registered|incorporated/i, notBlacklisted: /black\s*-?list|debar|banned|suspend/i, notInsolvent: /liquidat|insolv|bankrupt|receiver|winding/i, noPendingLitigation: /litigat|legal|court|dispute|arbitrat/i,
   isJointVenture: /joint|consorti/i, gstRegistered: /gst|goods and services tax/i, panAvailable: /\bpan\b|permanent account/i, isMse: /micro|small|\bmsm?es?\b/i, udyamRegistered: /ud+yam|udyog|\bmsm?es?\b|micro/i, startupRecognised: /start\s*-?up/i,
 };
-const fitsWords = (rule: Rule, text: string) => rule.kind !== "boolean" || (FIELD_WORDS[rule.field]?.test(text) ?? true);
+function fitsWords(rule: Rule, text: string): boolean {
+  // "50% of bid quantity" is a share of units supplied, not of the estimated value.
+  if (rule.kind === "similar_works") return !(/bid quantity/i.test(text) && rule.options.some((option) => option.pctOfEstimate !== undefined));
+  return rule.kind !== "boolean" || (FIELD_WORDS[rule.field]?.test(text) ?? true);
+}
+
+/** The manufacturer's turnover or years can't be checked against the bidder's own, so they become a question. */
+const isMakersFigure = (rule: Rule, summary: string) =>
+  ["min_amount", "min_years_experience", "min_years_in_business"].includes(rule.kind) && /\boem\b|manufacturer/i.test(summary) && !/\bbidder\b/i.test(summary);
 
 /** "3 works of ₹30 lakh, or 1 of ₹30 lakh" can't be right: more works always means a lower value each. */
 export function contradictsItself(rule: Rule): boolean {
@@ -46,9 +55,10 @@ export function contradictsItself(rule: Rule): boolean {
 
 function toExemption(raw: RawRequirement["exemptions"][number], pages: Pages): Exemption {
   const located = locateQuote(raw.quote, pages.pageTexts, pages.scannedPages, validPage(raw.page, pages));
+  const relaxedTo = raw.effect === "relaxed" && raw.relaxedTo ? toRule(raw.relaxedTo, "") : undefined;
   return {
     who: raw.who, effect: raw.effect, quote: raw.quote, pages: located.pages, citation: located.citation,
-    ...(raw.effect === "relaxed" && raw.relaxedTo ? { relaxedTo: toRule(raw.relaxedTo, "") } : {}),
+    ...(relaxedTo ? { relaxedTo } : {}),
     ...(raw.excludedRoles?.length ? { excludedRoles: raw.excludedRoles } : {}),
     ...(raw.who === "mse" ? { proofDoc: "udyam_certificate" as const } : raw.who === "startup" ? { proofDoc: "startup_certificate" as const } : {}),
   };
@@ -57,19 +67,24 @@ function toExemption(raw: RawRequirement["exemptions"][number], pages: Pages): E
 const validPage = (page: number | undefined, { pageTexts }: Pages) =>
   page !== undefined && page >= 1 && page <= pageTexts.length ? Math.round(page) : undefined;
 
-/** Models sometimes list "MSEs are exempt" as if it were a condition. That is a benefit, never a rule. */
-export const isRealRule = (raw: RawRequirement) =>
-  !(/\b(exempt(?:ed|ion)?|relax(?:ed|ation)|purchase preference)\b/i.test(raw.summary) && ["boolean", "freeform"].includes(raw.rule.kind));
+/** Models sometimes list "MSEs are exempt" or a ranking preference as if it were a condition. Neither is a rule. */
+export function isRealRule(raw: RawRequirement): boolean {
+  const { kind, field } = raw.rule;
+  if (!["boolean", "freeform", "one_of"].includes(kind) || field === "isMse") return true;
+  if (/\b(exempt(?:ed|ion)?|relax(?:ed|ation)|purchase preference)\b/i.test(raw.summary)) return false;
+  return !/traders are excluded|purchase preference|to qualify as a class/i.test(raw.quote);
+}
 
 /** Folds repeats of one rule into a single row, and marks disagreeing numbers as a conflict. */
-export function mergeRequirements(requirements: Requirement[]): Requirement[] {
+export function mergeRequirements(requirements: Requirement[], pageTexts: string[] = []): Requirement[] {
   const merged: Requirement[] = [];
   for (const next of requirements) {
     const at = merged.findIndex((item) => item.lotId === next.lotId && sameSubject(item, next));
     if (at < 0) merged.push(next);
     else merged[at] = combine(merged[at], next);
   }
-  return spreadExemptions(merged).map((item, i) => ({ ...item, id: `R${String(i + 1).padStart(2, "0")}` }));
+  const fields = readGemFields(pageTexts);
+  return spreadExemptions(merged).map((item, i) => ({ ...item, exemptions: applyGemFields(item.rule, item.exemptions, fields), id: `R${String(i + 1).padStart(2, "0")}` }));
 }
 
 /** Rules a waiver covers when its own words name a whole group, such as "Experience Criteria". */

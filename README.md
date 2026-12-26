@@ -34,6 +34,7 @@ Blue steps are the agent's. Everything else is code.
 - **The model reads; code decides.** The model never says "eligible". Code compares every number and date and applies the verdict rules in a fixed order.
 - **Every claim has a quote, and code finds its page.** A quote that is on no page stays out of the verdict until you confirm it.
 - **Exemptions come only from the tender's own words**, and only after you say you qualify.
+- **Printed fields beat the model.** Where a GeM bid prints "MSE Exemption: No" or reserves the bid for small enterprises, code reads that line itself.
 - **"I don't know" is a valid answer.** The rule becomes unclear, with a tip on where to look.
 
 ### The agent's tools
@@ -42,6 +43,7 @@ Blue steps are the agent's. Everything else is code.
 |---|---|---|
 | `inspect_document` | code | Page text, scanned pages, languages, printed page numbers |
 | `extract_tender` | agent | Rules, exemptions, lots and dates in one structured call |
+| `second_look` | agent | Rereads the tender for conditions the first read skipped |
 | `locate_quote` | code | Finds each quote's page; every number in it must match |
 | `search_tender`, `read_pages`, `update_rule`, `skip_reference` | agent | Follows "as per Annexure-III" and rewrites the rule. Quotes that aren't on a page are rejected |
 | `plan_questions` | both | Code ranks facts by how many rules each settles; the agent words tender-specific questions |
@@ -61,7 +63,18 @@ The Agent trace tab lists every step, who decided it and why.
 `tests/golden` holds hand-checked labels for the three tenders: 32 rules, their exemptions, and nine sellers with known verdicts.
 
 - **Rule engine:** given the labelled rules, all 32 quotes are located on a page and 9 of 9 verdicts are right. `npm test` checks this.
-- **Model extraction:** `npm run eval` scores a live run against the labels. It needs an API key, and no score is published here yet.
+- **Live reading:** `npm run eval` runs the agent on the three PDFs and compares it with the labels. Best recorded results, 26 December 2026, on Gemini's free tier:
+
+| Measure | Result |
+|---|---|
+| Rules that decide the verdict, found | 20 of 21 |
+| All labelled rules, including routine papers | 26 of 32 |
+| Exemptions on the deciding rules | 9 of 9, none invented |
+| Quotes found in the PDF | 31 of 31 |
+| Verdicts right | 9 of 9 |
+| Time per tender | 15 to 44 s |
+
+These are one run per tender. The prompts and checks were tuned on the same three tenders, and runs vary: earlier ones missed rules that these found. As a second check, we ran seven other GeM tenders. Turnover, years of experience and MSE/startup exemptions matched the figures printed on page 1 in all seven, after fixing errors that the first pass over them exposed.
 
 ## Run it
 
@@ -95,6 +108,7 @@ Every variable is explained in [`.env.example`](.env.example).
 - Scanned pages are read from their image, so their quotes can't be checked against text.
 - Joint ventures are only checked against a ban.
 - The rate limiter is per server instance, so it slows abuse but doesn't cap spending. Set a hard quota on the Gemini key before sharing the link.
+- On the free Gemini tier, reads can be slow or fail when Google is overloaded. The app then tries two other models.
 - Not legal advice. Confirm with the tender document, its corrigenda and the issuing authority.
 
 Next: Hindi and Marathi output, extra PDFs for corrigenda, and finding tenders across portals.

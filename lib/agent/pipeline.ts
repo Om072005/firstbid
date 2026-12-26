@@ -4,6 +4,7 @@ import { inspectDocument, type Inspection } from "@/lib/pdf/inspect";
 import type { Extraction, Requirement, TenderMeta, TraceStep, Warning } from "@/lib/schema";
 import { closingTime } from "@/lib/rules/deadlines";
 import { collectWarnings, isRealRule, mergeRequirements, toMeta, toRequirement } from "./assemble";
+import { readReservation } from "./gem-fields";
 import { extractTender, findMissed } from "./extract";
 import { needsWording, writeQuestions } from "./plan-questions";
 import { resolveReferences } from "./resolve-references";
@@ -19,7 +20,7 @@ export type RunEvent =
   | { type: "tool"; step: TraceStep }
   | { type: "warning"; warning: Warning };
 
-const SECOND_LOOK_MS = 45_000;
+const SECOND_LOOK_MS = 30_000;
 
 type Input = { bytes: Uint8Array; hash: string; emit?: (event: RunEvent) => void; now?: Date };
 export type PipelineResult = { extraction: Extraction; pageTexts: string[] };
@@ -51,17 +52,17 @@ export async function runExtraction({ bytes, hash, emit = () => {}, now = new Da
     { tool: "second_look", decidedBy: "agent", why: "Rereading the later pages for conditions the first read skipped", input: `${extracted.raw.requirements.length} rules so far` },
     () => findMissed({ bytes, inspection, signal: AbortSignal.any([deadline, AbortSignal.timeout(SECOND_LOOK_MS)]) }, extracted.raw),
     (value) => ({ output: `${value.requirements.length} more rules, ${value.dates.length} more dates` }),
-  ).catch(() => ({ requirements: [], dates: [] }));
+  ).catch(() => undefined);
   // An extra that can't be quoted from a page isn't worth a question.
-  const extras = missed.requirements.filter((raw) => toRequirement(raw, 0, inspection, []).citation !== "unverified");
-  const raw = { ...extracted.raw, requirements: [...extracted.raw.requirements, ...extras], dates: [...extracted.raw.dates, ...missed.dates] };
+  const extras = (missed?.requirements ?? []).filter((raw) => toRequirement(raw, 0, inspection, []).citation !== "unverified");
+  const raw = { ...extracted.raw, requirements: [...extracted.raw.requirements, ...extras, ...readReservation(inspection.pageTexts)], dates: [...extracted.raw.dates, ...(missed?.dates ?? [])] };
 
   const meta = toMeta(raw, inspection);
   emit({ type: "meta", meta });
 
   const located = await stage("locate", () => tracer.run(
     { tool: "locate_quote", decidedBy: "code", input: `${raw.requirements.length} quotes` },
-    async () => mergeRequirements(raw.requirements.filter(isRealRule).map((item, i) => toRequirement(item, i, inspection, meta.lots.map((lot) => lot.id)))),
+    async () => mergeRequirements(raw.requirements.filter(isRealRule).map((item, i) => toRequirement(item, i, inspection, meta.lots.map((lot) => lot.id))), inspection.pageTexts),
     (value) => ({ output: describeLocated(value) }),
   ), describeLocated);
 
@@ -82,6 +83,7 @@ export async function runExtraction({ bytes, hash, emit = () => {}, now = new Da
   const warnings: Warning[] = [
     ...(partial ? [{ code: "partial", message: `We couldn't read pages ${pageRanges(extracted.missingPages)}. Rules there are missing.`, pages: extracted.missingPages }] : []),
     ...collectWarnings(meta, requirements, now),
+    ...(missed ? [] : [{ code: "single_read", message: "The agent couldn't reread this tender for anything it missed. Skim the later pages yourself." }]),
   ];
   warnings.forEach((warning) => emit({ type: "warning", warning }));
 

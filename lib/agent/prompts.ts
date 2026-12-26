@@ -31,6 +31,7 @@ Choose one kind:
 
 Amounts: copy the number exactly as printed into amount, and set unit from the text or table heading (rupees, thousand, lakh, crore). For a share of the estimated cost use pctOfEstimate instead. Do the same for the estimated value (estimatedValue, estimatedValueUnit) and bid security (emd, emdUnit).
 
+A relaxation marked "Complete" is effect waived. A partial one is effect relaxed, with the lower figure in relaxedTo if the tender prints it.
 Exemptions: when the tender itself waives or relaxes a rule for micro and small enterprises (who: mse) or startups (who: startup), attach it to every rule it covers, with its own quote. A field such as "Startup Exemption: No" means there is no startup exemption. "Experience Criteria" covers both years of experience and past similar work. If some suppliers are shut out ("traders are excluded"), list them in excludedRoles. A purchase preference is not an exemption.
 
 Leave out: local content classes and other preferences that only affect ranking, the land-border registration note, technical specifications, quantities, payment terms, delivery terms, penalties, contract duties after award, and how bids are compared.
