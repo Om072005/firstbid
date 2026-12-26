@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { mergeRequirements, toMeta } from "@/lib/agent/assemble";
-import { RawExtractionSchema } from "@/lib/agent/raw-schema";
+import { mergeRequirements, toMeta, toRequirement } from "@/lib/agent/assemble";
+import { RawExtractionSchema, RawRequirementSchema } from "@/lib/agent/raw-schema";
+import { resolveReferences } from "@/lib/agent/resolve-references";
+import { createTracer } from "@/lib/agent/trace";
 import { applyAnswer, isAnswered } from "@/lib/facts";
 import { clientOf } from "@/lib/ratelimit";
 import { evaluate } from "@/lib/rules/evaluation";
@@ -66,4 +68,48 @@ test("one IPv6 customer counts as one client", () => {
   expect(clientOf("2001:db8:0:0:1:2:3:4")).toBe(clientOf("2001:0db8::9"));
   expect(clientOf("2001:db8:0:1::1")).not.toBe(clientOf("2001:db8::1"));
   expect(clientOf("10.0.0.1")).toBe("10.0.0.1");
+});
+
+describe("a waiver that names a group of rules", () => {
+  const works = requirement({ kind: "similar_works", options: [{ count: 1, minInr: 1 }], withinYears: 3 }, { summary: "Similar work." });
+  const years = (quote: string, citation = "verified" as const) => requirement({ kind: "min_years_experience", years: 3 }, { exemptions: [exemption("mse", { quote, citation })] });
+  test("covers every rule in the group, once", () => {
+    const [first, second, turnoverRule] = mergeRequirements([years('exempted from "Experience Criteria"'), works, requirement(TURNOVER_RULE)]);
+    expect([first, second, turnoverRule].map((item) => item.exemptions.length)).toEqual([1, 1, 0]);
+  });
+  test("stays put when the words are narrower or on no page", () => {
+    expect(mergeRequirements([years("exempted from years of experience"), works])[1].exemptions).toEqual([]);
+    expect(mergeRequirements([years("Experience Criteria", "unverified" as never), works])[1].exemptions).toEqual([]);
+  });
+});
+
+describe("alternatives read as separate rules", () => {
+  const work = (count: number, minInr: number, pages = [7]) => requirement({ kind: "similar_works", options: [{ count, minInr }], withinYears: 3 }, { summary: `${count} works.`, pages });
+  test("are joined into one", () => {
+    const [joined, ...rest] = mergeRequirements([work(3, 1e6), work(2, 15e5), work(1, 3e6)]);
+    expect(rest).toEqual([]);
+    expect(joined.rule).toMatchObject({ options: [{ count: 3 }, { count: 2 }, { count: 1 }] });
+    expect(joined.summary).toBe("Similar works in the last 3 years: 3 worth ₹10 lakh, or 2 worth ₹15 lakh, or 1 worth ₹30 lakh.");
+  });
+  test("but two demands that add up stay separate", () => {
+    expect(mergeRequirements([work(3, 3e6), work(1, 1e6)])).toHaveLength(2);
+    expect(mergeRequirements([work(3, 1e6), work(1, 3e6, [9])])).toHaveLength(2);
+  });
+});
+
+describe("rules that can't be right", () => {
+  const raw = (rule: object, quote: string) => toRequirement(RawRequirementSchema.parse({ category: "other", summary: "A rule.", quote, rule }), 0, { pageTexts: [quote], scannedPages: [] }, []);
+  test("a stray clause doesn't pass as a blacklisting rule", () => {
+    const rule = { kind: "boolean", field: "notBlacklisted", expected: true };
+    expect(raw(rule, "The Seller shall not assign the Contract").rule.kind).toBe("freeform");
+    expect(raw(rule, "The bidder must not be black-listed by any department").rule.kind).toBe("boolean");
+  });
+  test("options that contradict each other are sent back for another look, then left to the seller", async () => {
+    const option = (count: number, amount: string) => ({ count, amount, unit: "lakh" });
+    const bad = raw({ kind: "similar_works", years: 3, options: [option(3, "30"), option(1, "30")] }, "Similar works as listed in the schedule");
+    expect(bad.pointsTo).toContain("table");
+    expect(raw({ kind: "similar_works", years: 3, options: [option(3, "10"), option(1, "30")] }, "Similar works as listed").pointsTo).toBeUndefined();
+    const [settled] = await resolveReferences({ requirements: [{ ...bad, mandatory: false }], inspection: {} as never, tracer: createTracer() });
+    expect(settled.rule.kind).toBe("freeform");
+  });
 });

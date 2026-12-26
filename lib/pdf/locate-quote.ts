@@ -31,10 +31,47 @@ export function locateQuote(quote: string, pageTexts: string[], scannedPages: nu
       const head = pageWords[i + 1].slice(0, words.length * 2);
       if (overlap(words, [...tail, ...head]) >= MIN_OVERLAP) return { pages: [i + 1, i + 2], citation: "verified" };
     }
+
+    const joined = pageWords.flatMap((page, i) => (inOrder(quoteParts(quote), page) ? [i + 1] : []));
+    if (joined.length) return { pages: joined.sort(byHint).slice(0, 1), citation: "verified" };
   }
   if (pageHint && scannedPages.includes(pageHint)) return { pages: [pageHint], citation: "scanned" };
   if (scannedPages.length === pageTexts.length) return { pages: pageHint ? [pageHint] : [], citation: "scanned" };
   return { pages: [], citation: "unverified" };
+}
+
+const MAX_GAP_WORDS = 60;
+const MIN_LABEL_WORDS = 5;
+
+/**
+ * A quote whose parts are printed apart: a clause shortened with "...", or a table heading followed by its figure.
+ * Returns one part when the quote is neither, which leaves it to the checks above.
+ */
+function quoteParts(quote: string): string[][] {
+  const pieces = quote.split(/\s*(?:\.{3,}|…)\s*/).map(toWords).filter((words) => words.length);
+  if (pieces.length > 1) return pieces;
+  const words = pieces[0] ?? [];
+  const label = words.slice(0, -1);
+  return /^\d/.test(words.at(-1) ?? "") && label.length >= MIN_LABEL_WORDS ? [label, words.slice(-1)] : [words];
+}
+
+/** True when every part is on the page word for word, in order, with only a short gap between them. */
+function inOrder(parts: string[][], page: string[]): boolean {
+  if (parts.length < 2 || !parts.some((part) => part.length >= MIN_LABEL_WORDS)) return false;
+  const startsAt = (part: string[], from: number) => part.every((word, i) => page[from + i] === word);
+  return page.some((_, start) => {
+    if (!startsAt(parts[0], start)) return false;
+    let at = start + parts[0].length;
+    return parts.slice(1).every((part) => {
+      for (let i = at; i <= Math.min(page.length - part.length, at + MAX_GAP_WORDS); i++) {
+        if (startsAt(part, i)) {
+          at = i + part.length;
+          return true;
+        }
+      }
+      return false;
+    });
+  });
 }
 
 /** Best share of the quote's words found inside one window of the page. Every number must be present. */

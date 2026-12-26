@@ -4,7 +4,7 @@ import { inspectDocument, type Inspection } from "@/lib/pdf/inspect";
 import type { Extraction, Requirement, TenderMeta, TraceStep, Warning } from "@/lib/schema";
 import { closingTime } from "@/lib/rules/deadlines";
 import { collectWarnings, isRealRule, mergeRequirements, toMeta, toRequirement } from "./assemble";
-import { extractTender } from "./extract";
+import { extractTender, findMissed } from "./extract";
 import { needsWording, writeQuestions } from "./plan-questions";
 import { resolveReferences } from "./resolve-references";
 import { createTracer } from "./trace";
@@ -18,6 +18,8 @@ export type RunEvent =
   | { type: "requirement"; requirement: Requirement }
   | { type: "tool"; step: TraceStep }
   | { type: "warning"; warning: Warning };
+
+const SECOND_LOOK_MS = 45_000;
 
 type Input = { bytes: Uint8Array; hash: string; emit?: (event: RunEvent) => void; now?: Date };
 export type PipelineResult = { extraction: Extraction; pageTexts: string[] };
@@ -45,12 +47,21 @@ export async function runExtraction({ bytes, hash, emit = () => {}, now = new Da
     (value) => ({ output: `${value.raw.requirements.length} rules, ${value.raw.dates.length} dates, by ${value.modelId}`, tokens: value.tokens, retried: value.retried }),
   ), (value) => `${value.raw.requirements.length} rules`);
 
-  const meta = toMeta(extracted.raw, inspection);
+  const missed = await tracer.run(
+    { tool: "second_look", decidedBy: "agent", why: "Rereading the later pages for conditions the first read skipped", input: `${extracted.raw.requirements.length} rules so far` },
+    () => findMissed({ bytes, inspection, signal: AbortSignal.any([deadline, AbortSignal.timeout(SECOND_LOOK_MS)]) }, extracted.raw),
+    (value) => ({ output: `${value.requirements.length} more rules, ${value.dates.length} more dates` }),
+  ).catch(() => ({ requirements: [], dates: [] }));
+  // An extra that can't be quoted from a page isn't worth a question.
+  const extras = missed.requirements.filter((raw) => toRequirement(raw, 0, inspection, []).citation !== "unverified");
+  const raw = { ...extracted.raw, requirements: [...extracted.raw.requirements, ...extras], dates: [...extracted.raw.dates, ...missed.dates] };
+
+  const meta = toMeta(raw, inspection);
   emit({ type: "meta", meta });
 
   const located = await stage("locate", () => tracer.run(
-    { tool: "locate_quote", decidedBy: "code", input: `${extracted.raw.requirements.length} quotes` },
-    async () => mergeRequirements(extracted.raw.requirements.filter(isRealRule).map((raw, i) => toRequirement(raw, i, inspection, meta.lots.map((lot) => lot.id)))),
+    { tool: "locate_quote", decidedBy: "code", input: `${raw.requirements.length} quotes` },
+    async () => mergeRequirements(raw.requirements.filter(isRealRule).map((item, i) => toRequirement(item, i, inspection, meta.lots.map((lot) => lot.id)))),
     (value) => ({ output: describeLocated(value) }),
   ), describeLocated);
 

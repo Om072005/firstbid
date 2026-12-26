@@ -41,7 +41,7 @@ describe("runExtraction", () => {
     const { extraction } = await runExtraction({ bytes: await pdf(), hash: HASH });
     vi.useRealTimers();
     expect(extraction.trace.find((step) => step.tool === "extract_tender")?.status).toBe("retried");
-  });
+  }, 15_000);
 
   test("refuses a PDF that isn't a tender", async () => {
     await expect(runExtraction({ bytes: await pdf(["Invoice number 42 for office chairs, due in thirty days, thank you for your business."]), hash: HASH })).rejects.toMatchObject({ code: "not_a_tender" });

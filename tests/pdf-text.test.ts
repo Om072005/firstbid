@@ -31,3 +31,17 @@ describe("searchPages", () => {
   test("ranks the page that has the phrase first", () => expect(searchPages("Annexure-III minimum turnover", pages)[0].page).toBe(3));
   test("returns nothing for stop words", () => expect(searchPages("as per the", pages)).toEqual([]));
 });
+
+describe("quotes whose parts are printed apart", () => {
+  const table = ["Figures in lacs. Annual Average turnover during three financial years. Similar works, three costing not less than, one costing not less 30.00 10.00 (Each)"];
+  const clause = ["The bidder company or firm should be a proprietorship or partnership and should be in operation more than 3 years."];
+  const find = (quote: string, pages: string[]) => locateQuote(quote, pages, []).citation;
+  test("a table heading and its figure", () => {
+    expect(find("Annual Average turnover during three financial years 30.00", table)).toBe("verified");
+    expect(find("Annual Average turnover during three financial years 50.00", table)).toBe("unverified");
+  });
+  test("a clause shortened with dots", () => {
+    expect(find("The bidder company... should be in operation more than 3 years", clause)).toBe("verified");
+    expect(find("The bidder company... should be in operation more than 5 years", clause)).toBe("unverified");
+  });
+});

@@ -9,11 +9,13 @@ export const MAX_DIRECT_BYTES = 4 * 1024 * 1024;
 export const MAX_PAGES = 300;
 
 export const config = {
-  get modelPrimary() { return process.env.MODEL_PRIMARY || "gemini-3.8-flash"; },
-  get modelFallback() { return process.env.MODEL_FALLBACK || "gemini-3.5-flash-lite"; },
+  get modelPrimary() { return process.env.MODEL_PRIMARY || "gemini-3.5-flash-lite"; },
+  get modelFallback() { return process.env.MODEL_FALLBACK || "gemini-3.1-flash-lite,gemini-3-flash-preview"; },
+  /** Tried in order; each Gemini model has its own quota, so a second name helps on the free tier. */
+  get modelFallbacks() { return this.modelFallback.split(",").map((id) => id.trim()).filter(Boolean); },
   /** An OpenAI-compatible server for local development, e.g. Ollama. It gets page text instead of the PDF. */
   get localModelUrl() { return process.env.LOCAL_MODEL_URL; },
-  get promptVersion() { return process.env.PROMPT_VERSION || "v1"; },
+  get promptVersion() { return process.env.PROMPT_VERSION || "v3"; },
   get demoMode() { return process.env.DEMO_MODE === "true"; },
   get hasBlob() { return Boolean(process.env.BLOB_READ_WRITE_TOKEN); },
   get hasModel() { return Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.LOCAL_MODEL_URL); },

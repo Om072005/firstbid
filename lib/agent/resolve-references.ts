@@ -4,7 +4,7 @@ import { locateQuote } from "@/lib/pdf/locate-quote";
 import type { Inspection } from "@/lib/pdf/inspect";
 import { searchPages } from "@/lib/pdf/search";
 import type { Requirement } from "@/lib/schema";
-import { describeRule } from "./assemble";
+import { contradictsItself, describeRule } from "./assemble";
 import { withLadder } from "./model";
 import { RESOLVE_SYSTEM } from "./prompts";
 import { RawRuleSchema, toRule } from "./raw-schema";
@@ -22,7 +22,7 @@ type Input = { requirements: Requirement[]; inspection: Inspection; tracer: Trac
 /** Stage 5: the agent decides which pointers to follow, looks them up, and rewrites the rules it can settle. */
 export async function resolveReferences({ requirements, inspection, tracer, signal }: Input): Promise<Requirement[]> {
   const pointing = requirements.filter((item) => item.pointsTo && item.mandatory);
-  if (!pointing.length) return requirements;
+  if (!pointing.length) return requirements.map(withoutContradiction);
 
   const updated = new Map<string, Requirement>();
   const lookups = new Map<string, number>();
@@ -76,6 +76,10 @@ export async function resolveReferences({ requirements, inspection, tracer, sign
           return "That quote is not on any page. Copy it exactly and try again.";
         }
         const next = toRule(rule, summary);
+        if (contradictsItself(next)) {
+          record("update_rule", reason, `${id}: ${summary}`, "Rejected: the options contradict each other", started, "failed");
+          return "More works must mean a lower value each. Match each figure to its own column and try again.";
+        }
         updated.set(id, { ...current, summary, rule: next, resolvedFrom: { reference: current.pointsTo!, quote, pages: located.pages } });
         record("update_rule", reason, `${id}: ${summary}`, `${describeRule(next)}, page ${located.pages.join(", ")}`, started);
         return "Updated.";
@@ -101,5 +105,9 @@ export async function resolveReferences({ requirements, inspection, tracer, sign
   } catch {
     tracer.add({ tool: "resolve_references", decidedBy: "agent", input: pointing.map((item) => item.id).join(", "), output: "Stopped early; unresolved rules stay as written", status: "failed", ms: 0 });
   }
-  return requirements.map((item) => updated.get(item.id) ?? item);
+  return requirements.map((item) => updated.get(item.id) ?? item).map(withoutContradiction);
 }
+
+/** Figures nobody could settle are left for the seller to check on the page. */
+const withoutContradiction = (item: Requirement): Requirement =>
+  contradictsItself(item.rule) ? { ...item, rule: { kind: "freeform", text: item.summary } } : item;

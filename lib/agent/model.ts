@@ -9,14 +9,21 @@ export type ModelChoice = { id: string; model: LanguageModel; readsPdf: boolean 
 /** The primary model, then the fallback. Both sit on one key; a local server replaces them in development. */
 export function modelLadder(): ModelChoice[] {
   if (!config.hasModel) return [];
-  const ids = [...new Set([config.modelPrimary, config.modelFallback])];
+  const ids = [...new Set([config.modelPrimary, ...config.modelFallbacks])];
   if (config.localModelUrl) {
     const local = createOpenAICompatible({ name: "local", baseURL: config.localModelUrl, supportsStructuredOutputs: true });
     return [{ id: config.modelPrimary, model: local(config.modelPrimary), readsPdf: false }];
   }
   const google = createGoogleGenerativeAI();
-  return ids.map((id) => ({ id, model: google(id), readsPdf: true }));
+  const ladder = ids.map((id) => ({ id, model: google(id), readsPdf: true }));
+  return [...ladder.filter((choice) => !isResting(choice.id)), ...ladder.filter((choice) => isResting(choice.id))];
 }
+
+const REST_MS = 5 * 60_000;
+const resting = new Map<string, number>();
+const isResting = (id: string) => (resting.get(id) ?? 0) > Date.now();
+/** A model that hung or ran out of quota goes to the back of the queue for five minutes. */
+export const restModel = (id: string) => void resting.set(id, Date.now() + REST_MS);
 
 const BACKOFF_MS = [1000, 3000];
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -25,7 +32,7 @@ export type Attempt = { choice: ModelChoice; signal: AbortSignal; schemaError?: 
 export type LadderResult<T> = { value: T; modelId: string; retried: boolean };
 
 /**
- * Same model again after a short wait, then the fallback, then a clear error.
+ * Same model again after a short wait, then the fallbacks, then a clear error. A model that hung or is out of quota isn't retried.
  * A reply that breaks the schema is retried once with the validation error fed back.
  */
 export async function withLadder<T>(run: (attempt: Attempt) => Promise<T>, outer?: AbortSignal): Promise<LadderResult<T>> {
@@ -47,14 +54,19 @@ export async function withLadder<T>(run: (attempt: Attempt) => Promise<T>, outer
         tries++;
         console.warn("model call failed", choice.id, describe(error));
         if (NoObjectGeneratedError.isInstance(error)) schemaError = String(error.cause ?? error.message).slice(0, 1500);
-        else if (APICallError.isInstance(error) && !error.isRetryable) break;
+        else if (isTimeout(error) || statusOf(error) === 429) {
+          restModel(choice.id);
+          break;
+        } else if (APICallError.isInstance(error) && !error.isRetryable) break;
         if (attempt === 0) await wait(BACKOFF_MS[Math.min(tries - 1, 1)]);
       }
     }
   }
-  const timedOut = lastError instanceof Error && ["TimeoutError", "AbortError"].includes(lastError.name);
-  throw new AppError(timedOut ? "timeout" : "model_unavailable", lastError);
+  throw new AppError(isTimeout(lastError) ? "timeout" : "model_unavailable", lastError);
 }
 
+const isTimeout = (error: unknown) => error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name);
+/** Errors inside a stream carry the status too, but in a different class. */
+const statusOf = (error: unknown) => (error as { statusCode?: number } | undefined)?.statusCode;
 const describe = (error: unknown) =>
-  APICallError.isInstance(error) ? `http ${error.statusCode ?? "?"}` : error instanceof Error ? error.name : "unknown";
+  statusOf(error) ? `http ${statusOf(error)}` : error instanceof Error ? error.name : "unknown";

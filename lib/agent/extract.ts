@@ -2,6 +2,7 @@ import { Output, streamText, type UserContent } from "ai";
 import { withLadder, type Attempt, type LadderResult } from "./model";
 import { EXTRACT_SYSTEM } from "./prompts";
 import { RawExtractionSchema, RawRequirementSchema, type RawExtraction, type RawRequirement } from "./raw-schema";
+import { squash, toWords } from "@/lib/pdf/normalize-text";
 import type { Inspection } from "@/lib/pdf/inspect";
 
 const SINGLE_CALL_PAGES = 150;
@@ -53,16 +54,33 @@ export async function extractTender(input: Input): Promise<ExtractResult> {
   };
 }
 
+/** A second look at the text for conditions the first read skipped. Best effort: an empty answer costs nothing. */
+export async function findMissed(input: Input, first: RawExtraction): Promise<Pick<RawExtraction, "requirements" | "dates">> {
+  const total = input.inspection.pageTexts.length;
+  if (total > SINGLE_CALL_PAGES) return { requirements: [], dates: [] };
+  const found = first.requirements.map((item) => `- ${item.summary}`).join("\n");
+  const closings = first.dates.filter((date) => date.kind === "bid_closing").map((date) => date.raw).join("; ");
+  const task = `Another reader already listed these rules:\n${found}\nand these closing times: ${closings || "none"}.
+Read every page again, especially the later terms and annexures, and return only what they missed: conditions on who may bid (such as a bid reserved for micro and small enterprises), registrations, a local office, location or premises, and any other closing time. Do not repeat or reword a listed rule. An empty requirements list is a good answer.`;
+  const { value } = await withLadder((attempt) => stream({ ...input, onRequirement: undefined }, 1, total, attempt, task), input.signal);
+  const quotes = first.requirements.map((item) => squash(toWords(item.quote)));
+  const isRepeat = (quote: string) => quotes.some((known) => known.includes(quote) || quote.includes(known));
+  return {
+    requirements: value.raw.requirements.filter((item) => item.rule.kind !== "freeform" || !isRepeat(squash(toWords(item.quote)))),
+    dates: value.raw.dates.filter((date) => date.kind === "bid_closing" && !first.dates.some((known) => known.kind === date.kind && squash(toWords(known.raw)) === squash(toWords(date.raw)))),
+  };
+}
+
 type Reply = { raw: RawExtraction; tokens: number };
 
 const callOnce = (input: Input, from: number, to: number) =>
   withLadder((attempt) => stream(input, from, to, attempt), input.signal);
 
-async function stream({ bytes, inspection, onRequirement }: Input, from: number, to: number, { choice, signal, schemaError }: Attempt): Promise<Reply> {
+async function stream({ bytes, inspection, onRequirement }: Input, from: number, to: number, { choice, signal, schemaError }: Attempt, review?: string): Promise<Reply> {
   const whole = from === 1 && to === inspection.pageTexts.length;
   const pages = inspection.pageTexts.slice(from - 1, to).map((text, i) => `<page number="${from + i}">\n${text}\n</page>`).join("\n");
-  const task = `List the eligibility rules in ${whole ? "this tender" : `pages ${from} to ${to} of this tender`}.${schemaError ? `\nYour last reply broke the schema: ${schemaError}` : ""}`;
-  const content: UserContent = choice.readsPdf && whole
+  const task = `${review ?? `List the eligibility rules in ${whole ? "this tender" : `pages ${from} to ${to} of this tender`}.`}${schemaError ? `\nYour last reply broke the schema: ${schemaError}` : ""}`;
+  const content: UserContent = choice.readsPdf && whole && (!review || inspection.scannedPages.length > 0)
     ? [{ type: "file", mediaType: "application/pdf", data: bytes }, { type: "text", text: task }]
     : [{ type: "text", text: `${pages}\n\n${task}` }];
 

@@ -1,6 +1,6 @@
 import { locateQuote } from "@/lib/pdf/locate-quote";
 import type { Inspection } from "@/lib/pdf/inspect";
-import type { Exemption, Requirement, Rule, TenderMeta, Warning } from "@/lib/schema";
+import type { BooleanField, Exemption, Requirement, Rule, TenderMeta, Warning } from "@/lib/schema";
 import { closingTime } from "@/lib/rules/deadlines";
 import { parseTenderDate } from "@/lib/rules/dates";
 import { formatInr, parseInr } from "@/lib/rules/normalize-inr";
@@ -16,16 +16,32 @@ export function toRequirement(raw: RawRequirement, index: number, pages: Pages, 
   const hint = validPage(raw.page, pages);
   const located = locateQuote(raw.quote, pages.pageTexts, pages.scannedPages, hint);
   const pointsTo = raw.pointsTo?.trim() || (POINTER.test(raw.quote) && raw.rule.kind === "freeform" ? raw.quote.match(POINTER)?.[0] : undefined);
+  const typed = toRule(raw.rule, raw.summary);
+  const rule = fitsWords(typed, `${raw.quote} ${raw.summary}`) ? typed : { kind: "freeform" as const, text: raw.summary };
   return {
     id: `R${String(index + 1).padStart(2, "0")}`,
     lotId: lotIds.includes(raw.lot) ? raw.lot : "all",
     category: raw.category, summary: raw.summary, quote: raw.quote,
     pages: located.pages, citation: located.citation, pageHint: hint,
     mandatory: raw.mandatory, standard: raw.standard,
-    rule: toRule(raw.rule, raw.summary),
+    rule,
     exemptions: raw.exemptions.map((item) => toExemption(item, pages)),
-    ...(pointsTo ? { pointsTo } : {}),
+    ...(pointsTo ? { pointsTo } : contradictsItself(rule) ? { pointsTo: "the table of similar works and their values" } : {}),
   };
+}
+
+/** Words a yes/no rule's text has to contain, so a stray clause can't pass as, say, a blacklisting rule. */
+const FIELD_WORDS: Partial<Record<BooleanField, RegExp>> = {
+  notBlacklisted: /black\s*-?list|debar|banned|suspend/i, notInsolvent: /liquidat|insolv|bankrupt|receiver|winding/i, noPendingLitigation: /litigat|legal|court|dispute|arbitrat/i,
+  isJointVenture: /joint|consorti/i, gstRegistered: /gst|goods and services tax/i, panAvailable: /\bpan\b|permanent account/i, isMse: /micro|small|\bmsm?es?\b/i, udyamRegistered: /ud+yam|udyog|\bmsm?es?\b|micro/i, startupRecognised: /start\s*-?up/i,
+};
+const fitsWords = (rule: Rule, text: string) => rule.kind !== "boolean" || (FIELD_WORDS[rule.field]?.test(text) ?? true);
+
+/** "3 works of ₹30 lakh, or 1 of ₹30 lakh" can't be right: more works always means a lower value each. */
+export function contradictsItself(rule: Rule): boolean {
+  if (rule.kind !== "similar_works") return false;
+  const options = [...rule.options].sort((a, b) => b.count - a.count);
+  return options.some((option, i) => i > 0 && (option.minInr === undefined) === (options[i - 1].minInr === undefined) && sizeOf(option) <= sizeOf(options[i - 1]));
 }
 
 function toExemption(raw: RawRequirement["exemptions"][number], pages: Pages): Exemption {
@@ -53,7 +69,26 @@ export function mergeRequirements(requirements: Requirement[]): Requirement[] {
     if (at < 0) merged.push(next);
     else merged[at] = combine(merged[at], next);
   }
-  return merged.map((item, i) => ({ ...item, id: `R${String(i + 1).padStart(2, "0")}` }));
+  return spreadExemptions(merged).map((item, i) => ({ ...item, id: `R${String(i + 1).padStart(2, "0")}` }));
+}
+
+/** Rules a waiver covers when its own words name a whole group, such as "Experience Criteria". */
+const NAMED_GROUPS: { words: RegExp; covers: (rule: Rule) => boolean }[] = [
+  { words: /experience criteria/i, covers: (rule) => rule.kind === "min_years_experience" || rule.kind === "similar_works" },
+  { words: /bidder turnover/i, covers: (rule) => rule.kind === "min_amount" && rule.field === "turnover" },
+];
+
+/** Models tend to attach such a waiver to one rule of the group. The tender's wording covers them all. */
+function spreadExemptions(requirements: Requirement[]): Requirement[] {
+  const waivers = requirements.flatMap(({ lotId, exemptions }) => exemptions.filter((item) => item.effect === "waived" && item.citation === "verified").map((item) => ({ lotId, item })));
+  return requirements.map((requirement) => {
+    if (isOem(requirement)) return requirement;
+    const missing = waivers
+      .filter(({ lotId, item }) => (lotId === "all" || lotId === requirement.lotId) && NAMED_GROUPS.some(({ words, covers }) => words.test(item.quote) && covers(requirement.rule)))
+      .map(({ item }) => item)
+      .filter((item, i, all) => all.findIndex((other) => other.who === item.who) === i && !requirement.exemptions.some((own) => own.who === item.who));
+    return missing.length ? { ...requirement, exemptions: [...requirement.exemptions, ...missing] } : requirement;
+  });
 }
 
 function sameSubject(a: Requirement, b: Requirement): boolean {
@@ -65,9 +100,30 @@ function sameSubject(a: Requirement, b: Requirement): boolean {
     case "boolean": return a.rule.field === (b.rule as typeof a.rule).field;
     case "one_of": return JSON.stringify(a.rule) === JSON.stringify(b.rule);
     case "document": return a.rule.docType === (b.rule as typeof a.rule).docType && !["other", "undertaking", "quality_certificate"].includes(a.rule.docType);
-    case "similar_works": return JSON.stringify(a.rule.options) === JSON.stringify((b.rule as typeof a.rule).options);
+    case "similar_works": return JSON.stringify(a.rule.options) === JSON.stringify((b.rule as typeof a.rule).options) || areAlternatives(a, b);
     case "freeform": return plain(a.quote) === plain(b.quote) || plain(a.summary) === plain(b.summary);
   }
+}
+
+type Works = Extract<Rule, { kind: "similar_works" }>;
+const sizeOf = (option: Works["options"][number]) => option.minInr ?? option.pctOfEstimate ?? 0;
+
+/**
+ * "3 works of 40%, or 2 of 50%, or 1 of 80%" sometimes arrives as separate rules, which would demand all of them.
+ * Fewer works of a higher value, printed on the same page, are alternatives.
+ */
+function areAlternatives(a: Requirement, b: Requirement): boolean {
+  const [x, y] = [a.rule as Works, b.rule as Works];
+  if (x.withinYears !== y.withinYears || !a.pages.some((page) => b.pages.includes(page))) return false;
+  if ([...x.options, ...y.options].some((option) => (option.minInr === undefined) !== (x.options[0].minInr === undefined))) return false;
+  const options = [...x.options, ...y.options].sort((p, q) => q.count - p.count);
+  return options.every((option, i) => i === 0 || (option.count < options[i - 1].count && sizeOf(option) > sizeOf(options[i - 1])));
+}
+
+function joinAlternatives(a: Requirement, b: Requirement): Requirement {
+  const rule: Works = { ...(a.rule as Works), options: [...(a.rule as Works).options, ...(b.rule as Works).options].sort((p, q) => q.count - p.count) };
+  const each = rule.options.map((option) => `${option.count} worth ${option.minInr !== undefined ? formatInr(option.minInr) : `${option.pctOfEstimate}% of the estimate`}`);
+  return { ...a, rule, summary: `Similar works in the last ${rule.withinYears} years: ${each.join(", or ")}.` };
 }
 
 /** The manufacturer's turnover is a different rule from the bidder's. */
@@ -75,6 +131,7 @@ const isOem = (item: Requirement) => /\boem\b|manufacturer/i.test(item.summary);
 const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 function combine(a: Requirement, b: Requirement): Requirement {
+  if (a.rule.kind === "similar_works" && areAlternatives(a, b)) return joinAlternatives(a, b);
   const [strict, loose] = strictness(b.rule) > strictness(a.rule) ? [b, a] : [a, b];
   // A rupee figure and a share of the estimate can't be ranked, so they always count as a disagreement.
   const differs = strictness(a.rule) !== strictness(b.rule) || isShare(a.rule) !== isShare(b.rule);

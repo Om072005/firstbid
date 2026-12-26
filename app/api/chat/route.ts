@@ -1,6 +1,6 @@
 import { isStepCount, streamText, tool } from "ai";
 import { z } from "zod";
-import { modelLadder } from "@/lib/agent/model";
+import { modelLadder, restModel } from "@/lib/agent/model";
 import { CHAT_SYSTEM } from "@/lib/agent/prompts";
 import { config } from "@/lib/config";
 import { draftCoverLetter } from "@/lib/cover-letter";
@@ -18,6 +18,8 @@ const MAX_BODY = 200_000;
 const MAX_STEPS = 6;
 const MAX_PAGE_CHARS = 6000;
 const MAX_HISTORY_CHARS = 12_000;
+/** A model that says nothing for this long is dropped for the next one. */
+const FIRST_WORD_MS = 25_000;
 const MAX_REPLY_TOKENS = 1500;
 
 export async function POST(request: Request) {
@@ -63,15 +65,19 @@ export async function POST(request: Request) {
       for (const choice of modelLadder()) {
         let failed: unknown;
         let wrote = false;
+        const stall = new AbortController();
+        const timer = setTimeout(() => { stall.abort(); restModel(choice.id); }, FIRST_WORD_MS);
         const result = streamText({
-          model: choice.model, instructions: CHAT_SYSTEM, temperature: 0, maxRetries: 1, abortSignal: signal,
+          model: choice.model, instructions: CHAT_SYSTEM, temperature: 0, maxRetries: 1, abortSignal: AbortSignal.any([signal, stall.signal]),
           messages: recent(messages), maxOutputTokens: MAX_REPLY_TOKENS, tools, stopWhen: isStepCount(MAX_STEPS), onError: ({ error }) => { failed = error; },
         });
         for await (const text of result.textStream) {
           wrote = wrote || Boolean(text);
+          if (wrote) clearTimeout(timer);
           yield text;
         }
-        if (wrote) return;
+        clearTimeout(timer);
+        if (wrote || signal.aborted) return;
         console.warn("chat model failed", choice.id, failed instanceof Error ? failed.name : "empty reply");
       }
       yield "I can't answer right now. Try again in a minute.";
