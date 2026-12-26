@@ -1,0 +1,100 @@
+import { isStepCount, streamText, tool } from "ai";
+import { z } from "zod";
+import { modelLadder } from "@/lib/agent/model";
+import { CHAT_SYSTEM } from "@/lib/agent/prompts";
+import { config } from "@/lib/config";
+import { draftCoverLetter } from "@/lib/cover-letter";
+import { AppError, errorResponse } from "@/lib/errors";
+import { EMPTY_FACTS } from "@/lib/facts";
+import { searchPages } from "@/lib/pdf/search";
+import { enforceLimit } from "@/lib/ratelimit";
+import { readBody } from "@/lib/request";
+import { evaluate } from "@/lib/rules/evaluation";
+import { ChatRequestSchema } from "@/lib/schema";
+import { getExtraction, getPages } from "@/lib/tender";
+
+export const maxDuration = 60;
+const MAX_BODY = 200_000;
+const MAX_STEPS = 6;
+const MAX_PAGE_CHARS = 6000;
+
+export async function POST(request: Request) {
+  try {
+    if (config.demoMode || !config.hasModel) throw new AppError("model_unavailable");
+    const { hash, facts = EMPTY_FACTS, lotId, messages } = await readBody(request, ChatRequestSchema, MAX_BODY);
+    enforceLimit(request, "chat", config.chatPerHour);
+    const [extraction, pages] = await Promise.all([getExtraction(hash), getPages(hash)]);
+    if (!extraction || !pages) throw new AppError("not_found");
+    const evaluation = evaluate({ extraction, facts, lotId });
+
+    const tools = {
+      search_tender: tool({
+        description: "Find the pages that mention some words.",
+        inputSchema: z.object({ query: z.string() }),
+        execute: async ({ query }) => searchPages(query, pages),
+      }),
+      read_pages: tool({
+        description: "Read the full text of up to 3 pages.",
+        inputSchema: z.object({ pages: z.array(z.number()).min(1).max(3) }),
+        execute: async ({ pages: wanted }) => wanted.filter((n) => pages[n - 1] !== undefined).map((n) => ({ page: n, text: pages[n - 1].slice(0, MAX_PAGE_CHARS) })),
+      }),
+      get_result: tool({
+        description: "The rules found in this tender, how the business does on each, and the verdict.",
+        inputSchema: z.object({}),
+        execute: async () => ({
+          verdict: evaluation.verdict, score: evaluation.score, deadlines: evaluation.deadlines, checklist: evaluation.checklist,
+          rules: extraction.requirements.map((item) => ({
+            id: item.id, summary: item.summary, pages: item.pages,
+            exemptions: item.exemptions.map((exemption) => ({ who: exemption.who, pages: exemption.pages })),
+            result: evaluation.assessments.find((assessment) => assessment.requirementId === item.id)?.status,
+          })),
+        }),
+      }),
+      draft_cover_letter: tool({
+        description: "Draft a cover letter from the tender and the user's answers.",
+        inputSchema: z.object({}),
+        execute: async () => draftCoverLetter(extraction, evaluation, facts),
+      }),
+    };
+
+    return new Response(answer(async function* (signal) {
+      for (const choice of modelLadder()) {
+        let failed: unknown;
+        let wrote = false;
+        const result = streamText({
+          model: choice.model, instructions: CHAT_SYSTEM, temperature: 0, maxRetries: 1, abortSignal: signal,
+          messages, tools, stopWhen: isStepCount(MAX_STEPS), onError: ({ error }) => { failed = error; },
+        });
+        for await (const text of result.textStream) {
+          wrote = wrote || Boolean(text);
+          yield text;
+        }
+        if (wrote) return;
+        console.warn("chat model failed", choice.id, failed instanceof Error ? failed.name : "empty reply");
+      }
+      yield "I can't answer right now. Try again in a minute.";
+    }, request.signal), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+function answer(produce: (signal: AbortSignal) => AsyncGenerator<string>, signal: AbortSignal): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  const source = produce(AbortSignal.any([signal, AbortSignal.timeout(55_000)]));
+  return new ReadableStream({
+    async pull(controller) {
+      try {
+        const { value, done } = await source.next();
+        if (done) controller.close();
+        else controller.enqueue(encoder.encode(value));
+      } catch {
+        controller.enqueue(encoder.encode("\n\nThe answer was cut short. Try again."));
+        controller.close();
+      }
+    },
+    async cancel() {
+      await source.return(undefined);
+    },
+  });
+}
