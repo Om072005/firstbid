@@ -13,7 +13,7 @@ import { reportFacts } from "@/lib/report";
 import { readBody } from "@/lib/request";
 import { evaluate } from "@/lib/rules/evaluation";
 import { ChatRequestSchema } from "@/lib/schema";
-import { getExtraction, getPages } from "@/lib/tender";
+import { getTender } from "@/lib/tender";
 
 export const maxDuration = 60;
 const MAX_BODY = 200_000;
@@ -29,8 +29,9 @@ export async function POST(request: Request) {
     if (config.demoMode || !config.hasModel) throw new AppError("model_unavailable");
     const { hash, facts = EMPTY_FACTS, lotId, messages } = await readBody(request, ChatRequestSchema, MAX_BODY);
     enforceLimit(request, "chat", config.chatPerHour);
-    const [extraction, pages] = await Promise.all([getExtraction(hash), getPages(hash)]);
-    if (!extraction || !pages) throw new AppError("not_found");
+    const tender = await getTender(hash);
+    if (!tender) throw new AppError("not_found");
+    const { extraction, pages } = tender;
     const evaluation = evaluate({ extraction, facts, lotId });
 
     const tools = {

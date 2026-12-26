@@ -2,6 +2,8 @@
 
 **Can I bid on this tender? Find out in about a minute, with proof from the page.**
 
+Try it: https://firstbid-tenders.vercel.app
+
 Micro and small businesses bidding on GeM or a state portal for the first time read "₹50 lakh average turnover, 3 years' experience" on page 1 and close the tab. The same bid often exempts them two pages later. FirstBid reads the tender PDF, finds every eligibility rule and exemption, asks only the facts it needs, and gives a verdict where every reason opens the page and frames the clause.
 
 Built for AI Agent Hackathon 2026.
