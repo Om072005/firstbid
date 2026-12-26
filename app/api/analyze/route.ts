@@ -39,7 +39,8 @@ export async function POST(request: Request) {
     if (!bytes) throw new AppError("not_found");
     // The hash keys a cache everyone shares, so it has to be this file's own.
     if (createHash("sha256").update(bytes).digest("hex") !== source.hash) throw new AppError("bad_request");
-    await lockRun(source.hash);
+    // Storage can be slow, and nothing below needs the lock to have landed.
+    waitUntil(lockRun(source.hash));
     return eventStream((send) => analyze(bytes, source.hash, source.blobUrl, send));
   } catch (error) {
     if (upload) waitUntil(deleteUpload(upload));
@@ -66,9 +67,10 @@ async function analyze(bytes: Uint8Array, hash: string, blobUrl: string | undefi
   try {
     console.info("run start", hash.slice(0, 12), runId);
     const { extraction, pageTexts } = await runExtraction({ bytes, hash, emit: send });
-    // A partial read is shown but not cached, so the next upload gets a full one.
-    if (!extraction.partial) await Promise.all([saveExtraction(extraction), savePages(hash, pageTexts)]);
+    // A partial read is shown but not cached, so the next upload gets a full one. The seller gets the result before the cache does.
+    const saved = extraction.partial ? undefined : Promise.all([saveExtraction(extraction), savePages(hash, pageTexts)]);
     send({ type: "extraction", extraction });
+    await saved;
     console.info("run done", hash.slice(0, 12), runId);
   } catch (error) {
     const { code } = toAppError(error);

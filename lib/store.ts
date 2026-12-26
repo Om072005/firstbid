@@ -20,7 +20,12 @@ export const UPLOAD_PREFIX = "uploads/";
 const access = (): "public" | "private" => (process.env.BLOB_ACCESS === "public" ? "public" : "private");
 const localRoot = () => (process.env.VERCEL ? path.join(tmpdir(), "tenderlens") : path.join(process.cwd(), ".data"));
 
+/** Values still on their way to storage. Reads see them at once, so nobody has to wait for a slow disk. */
+const saving = new Map<string, { value: unknown; done: Promise<void> }>();
+
 async function readJson(key: string): Promise<unknown> {
+  const pending = saving.get(key);
+  if (pending) return pending.value;
   try {
     if (config.hasBlob) {
       const blob = await get(key, { access: access(), useCache: false });
@@ -33,7 +38,15 @@ async function readJson(key: string): Promise<unknown> {
   }
 }
 
-async function writeJson(key: string, value: unknown): Promise<void> {
+/** Writes to one key land in the order they were made. */
+function writeJson(key: string, value: unknown): Promise<void> {
+  const earlier = saving.get(key)?.done ?? Promise.resolve();
+  const done = earlier.then(() => persist(key, value)).finally(() => { if (saving.get(key)?.done === done) saving.delete(key); });
+  saving.set(key, { value, done });
+  return done;
+}
+
+async function persist(key: string, value: unknown): Promise<void> {
   const body = JSON.stringify(value);
   try {
     if (config.hasBlob) {
