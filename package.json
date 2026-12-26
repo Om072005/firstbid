@@ -10,7 +10,10 @@
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "typecheck": "next typegen && tsc --noEmit",
-    "extract": "tsx --env-file-if-exists=.env.local scripts/extract.mts"
+    "extract": "tsx --env-file-if-exists=.env.local scripts/extract.mts",
+    "samples": "tsx --env-file-if-exists=.env.local scripts/build-samples.mts",
+    "eval": "tsx --env-file-if-exists=.env.local scripts/eval.mts",
+    "check": "npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -40,5 +43,8 @@
     "@vitest/coverage-v8": "^5.1.2",
     "pdf-lib": "^1.17.1",
     "tsx": "*"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

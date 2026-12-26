@@ -11,7 +11,7 @@ type Props = { question: Pick<Question, "field" | "inputType" | "choices" | "yea
 /** An input fitted to the kind of answer. Choices save on click; the rest have a Save button. */
 export function AnswerInput(props: Props) {
   switch (props.question.inputType) {
-    case "boolean": return <Buttons choices={[["Yes", true], ["No", false]]} onAnswer={props.onAnswer} />;
+    case "boolean": return <Buttons lead choices={[["Yes", true], ["No", false]]} onAnswer={props.onAnswer} />;
     case "choice": return <Buttons choices={(props.question.choices ?? []).map(({ value, label }) => [label, value])} onAnswer={props.onAnswer} />;
     case "number": return <Single {...props} type="number" label="Years" />;
     case "date": return <Single {...props} type="date" label="Date" />;
@@ -21,8 +21,8 @@ export function AnswerInput(props: Props) {
   }
 }
 
-function Buttons({ choices, onAnswer }: { choices: [string, unknown][]; onAnswer: (value: unknown) => void }) {
-  return <div className="flex flex-wrap gap-2">{choices.map(([label, value], i) => <button key={label} type="button" className={`btn ${i === 0 ? "btn-primary" : ""}`} onClick={() => onAnswer(value)}>{label}</button>)}</div>;
+function Buttons({ choices, onAnswer, lead }: { lead?: boolean; choices: [string, unknown][]; onAnswer: (value: unknown) => void }) {
+  return <div className="flex flex-wrap gap-2">{choices.map(([label, value], i) => <button key={label} type="button" className={`btn ${lead && i === 0 ? "btn-primary" : ""}`} onClick={() => onAnswer(value)}>{label}</button>)}</div>;
 }
 
 function Single({ question, type, label, onAnswer }: Props & { type: "number" | "date"; label: string }) {

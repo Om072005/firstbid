@@ -54,12 +54,11 @@ function RuleRow({ row: { requirement, assessment, status }, hash, onConfirm }: 
   const page = (exemption && assessment.status === "met_by_exemption" ? exemption.pages : requirement.pages)[0];
   const quote = exemption && assessment.status === "met_by_exemption" ? exemption.quote : requirement.quote;
   return (
-    <li className="border-b" style={{ animation: "flash 0.6s" }} key={status}>
+    <li className="relative border-b" style={{ animation: "flash 0.6s" }}>
       <details className="group">
-        <summary className="grid min-h-10 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-2 sm:grid-cols-[1fr_92px_auto]">
+        <summary className="grid min-h-10 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-2 sm:grid-cols-[1fr_92px] sm:pr-20">
           <span className="line-clamp-2 group-open:line-clamp-none">{requirement.summary}{!requirement.mandatory && <span className="text-ink-2"> (optional)</span>}</span>
           <StatusMark status={status} />
-          <span className="hidden min-w-16 text-right sm:block">{page && <PageChip page={page} quote={quote} label={requirement.summary} />}</span>
         </summary>
         <div className="grid gap-3 pb-4 text-[13px]">
           <p>{assessment.reason} {assessment.evidence && <span className="text-ink-2">{assessment.evidence}</span>}</p>
@@ -73,6 +72,7 @@ function RuleRow({ row: { requirement, assessment, status }, hash, onConfirm }: 
           ) : <p className="text-ink-2">{DECIDED[assessment.decidedBy]}{requirement.citation === "scanned" ? ". The page is a scan, so check the wording yourself." : "."}</p>}
         </div>
       </details>
+      {page && <span className="absolute right-0 top-2.5 hidden sm:block"><PageChip page={page} quote={quote} label={requirement.summary} /></span>}
     </li>
   );
 }

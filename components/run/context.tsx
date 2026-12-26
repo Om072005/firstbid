@@ -16,7 +16,7 @@ export function PageChip({ page, quote = "", label }: { page: number; quote?: st
   const active = proof?.page === page && proof.quote === quote;
   return (
     <button
-      type="button" onClick={() => show({ page, quote, label })} aria-label={`Show page ${page}: ${label}`} title={printed ? `PDF page ${page}, printed ${printed}` : undefined}
+      type="button" onClick={() => show({ page, quote, label })} aria-label={`p.${page}${printed ? ` (printed ${printed})` : ""} ↗ ${label}`} title={printed ? `PDF page ${page}, printed ${printed}` : undefined}
       className={`mono inline-block whitespace-nowrap px-1 underline-offset-3 hover:underline ${active ? "bg-ink text-bg" : ""}`}
     >p.{page}{printed ? ` (printed ${printed})` : ""} ↗</button>
   );

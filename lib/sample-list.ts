@@ -34,7 +34,7 @@ export const SAMPLES: Sample[] = [
     slug: "haryana-lodging", hash: "c395508e0ec8414cde45063ce37663ef40a7f012c03de3665f0d3241912703f5",
     title: "Lodging for 500 teachers, Nainital", buyer: "Haryana Tourism Corporation · State portal",
     seller: "Established hotel partnership, ₹72 lakh turnover",
-    lesson: "The turnover figure isn't in the clause. The agent goes and finds it.",
+    lesson: "The clause doesn't state the turnover. The figure is in a table on another page.",
     facts: {
       turnover: [audited("2022-23", 6_100_000), audited("2023-24", 7_400_000), audited("2024-25", 8_100_000)],
       entityType: "partnership", incorporatedOn: "2014-08-11", gstRegistered: true, panAvailable: true, registeredInIndia: true, isJointVenture: false,

@@ -1,0 +1,100 @@
+# TenderLens
+
+**Can I bid on this tender? Find out in about a minute, with proof from the page.**
+
+Micro and small businesses bidding on GeM or a state portal for the first time read "₹50 lakh average turnover, 3 years' experience" on page 1 and close the tab. The same bid often exempts them two pages later. TenderLens reads the tender PDF, finds every eligibility rule and exemption, asks only the facts it needs, and gives a verdict where every reason opens the page and frames the clause.
+
+Built for AI Agent Hackathon 2026.
+
+## Try it in 30 seconds
+
+Three real public tenders ship with the app. They need no API key and make no model call.
+
+| Sample | What it shows |
+|---|---|
+| 46 support staff, Mumbai (GeM) | Asks for ₹5 crore turnover. A firm with ₹38 lakh is short on paper and exempt as a micro enterprise. |
+| 13 office staff, Hyderabad (GeM) | A startup expects an exemption. This bid has none for startups, and page 6 reserves it for micro and small enterprises. |
+| Lodging for 500 teachers, Nainital (Haryana) | The turnover clause points to a table on another page. No exemptions, and Udyam registration is compulsory. |
+
+The sellers are made up. All three tenders have closed, and the app says so.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Inspect PDF] --> B[Extract rules]:::agent --> C[Locate each quote] --> D[Follow references]:::agent --> E[Check rules]
+  E --> F{Could an answer change it?}
+  F -- yes --> G[Ask the most decisive question] --> E
+  F -- no --> H[Verdict, checklist, deadlines, letter]
+  classDef agent fill:#2d5bd7,color:#fff
+```
+
+Blue steps are the agent's. Everything else is code.
+
+- **The model reads; code decides.** The model never says "eligible". Code compares every number and date and applies the verdict rules in a fixed order.
+- **Every claim has a quote, and code finds its page.** A quote that is on no page stays out of the verdict until you confirm it.
+- **Exemptions come only from the tender's own words**, and only after you say you qualify.
+- **"I don't know" is a valid answer.** The rule becomes unclear, with a tip on where to look.
+
+### The agent's tools
+
+| Tool | Decided by | What it does |
+|---|---|---|
+| `inspect_document` | code | Page text, scanned pages, languages, printed page numbers |
+| `extract_tender` | agent | Rules, exemptions, lots and dates in one structured call |
+| `locate_quote` | code | Finds each quote's page; every number in it must match |
+| `search_tender`, `read_pages`, `update_rule`, `skip_reference` | agent | Follows "as per Annexure-III" and rewrites the rule. Quotes that aren't on a page are rejected |
+| `plan_questions` | both | Code ranks facts by how many rules each settles; the agent words tender-specific questions |
+| `judge_freeform` | agent | Whether past work counts as "similar"; under 0.7 confidence it stays unclear |
+
+The Agent trace tab lists every step, who decided it and why.
+
+## Privacy
+
+- Your answers live in this browser. The verdict is computed there too.
+- They leave it in two cases only: when you use chat, and when past work has to be judged for similarity. Neither is stored or logged.
+- An uploaded PDF is deleted from the server when the run ends. The extracted public tender data is cached by file hash.
+- Free model tiers may train on inputs, so upload public tender documents only.
+
+## Accuracy
+
+`tests/golden` holds hand-checked labels for the three tenders: 32 rules, their exemptions, and nine sellers with known verdicts.
+
+- **Rule engine:** given the labelled rules, all 32 quotes are located on a page and 9 of 9 verdicts are right. `npm test` checks this.
+- **Model extraction:** `npm run eval` scores a live run against the labels. It needs an API key, and no score is published here yet.
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env.local   # add GOOGLE_GENERATIVE_AI_API_KEY to read your own PDFs
+npm run dev
+```
+
+| Command | Does |
+|---|---|
+| `npm run check` | Types, lint and tests |
+| `npm run eval` | Live accuracy against the labels |
+| `npm run samples` | Rebuilds the samples from the labels; add `-- --live` to use real agent runs |
+| `npm run extract -- file.pdf` | Runs the agent on one PDF in the terminal |
+
+Every variable is explained in [`.env.example`](.env.example).
+
+## Deploy on Vercel
+
+1. Import this repo.
+2. Add `GOOGLE_GENERATIVE_AI_API_KEY`.
+3. Create a **private** Blob store and link it. Without one, uploads are limited to 4 MB and results aren't cached between servers.
+4. Open `/api/health` to confirm the store and both models respond.
+
+`DEMO_MODE=true` turns off uploads and leaves the samples working.
+
+## Limitations
+
+- Attachments the tender only links to, such as a buyer's ATC file, aren't read. The app lists them.
+- Scanned pages are read from their image, so their quotes can't be checked against text.
+- Joint ventures are only checked against a ban.
+- The rate limiter is per server instance.
+- Not legal advice. Confirm with the tender document, its corrigenda and the issuing authority.
+
+Next: Hindi and Marathi output, extra PDFs for corrigenda, and finding tenders across portals.

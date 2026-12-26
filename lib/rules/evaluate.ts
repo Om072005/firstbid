@@ -104,7 +104,7 @@ function compare(have: number, need: number, what: string): RuleResult {
   return result({
     status: met ? "met" : "not_met",
     reason: `You need ${formatInr(need)} ${what}; you have ${formatInr(have)}.`,
-    fix: met ? undefined : `You are ${formatInr(need - have)} short. Look for a smaller tender or an exemption.`,
+    fix: met ? undefined : `You are ${formatInr(need - have)} short. Look for a smaller tender.`,
   });
 }
 
@@ -140,7 +140,7 @@ function similarWorks(rule: Of<"similar_works">, facts: BusinessFacts, ctx: Eval
     ...base,
     status: "not_met",
     reason: `You need ${options.map(describe).join(", or ")} in the last ${rule.withinYears} years; you listed ${similar.length || "none"} that count${similar.length === 1 ? "s" : ""}.`,
-    fix: "Add any other completed work, or look for an exemption.",
+    fix: "Add any other work you have completed.",
   });
 }
 
@@ -169,7 +169,7 @@ function yearsInBusiness(years: number, facts: BusinessFacts, ctx: EvalContext):
   return result({
     status: met ? "met" : "not_met",
     reason: `You need ${years} years in business; you'll have ${age.toFixed(1)} when bidding closes.`,
-    fix: met ? undefined : "Look for an exemption or a tender with a lower age limit.",
+    fix: met ? undefined : "Look for a tender with a lower age limit.",
   });
 }
 
@@ -179,7 +179,7 @@ function yearsOfExperience(years: number, facts: BusinessFacts): RuleResult {
   return result({
     status: met ? "met" : "not_met",
     reason: `You need ${years} years of similar experience; you have ${facts.experienceYears}.`,
-    fix: met ? undefined : "Look for an exemption or a tender that asks for less experience.",
+    fix: met ? undefined : "Look for a tender that asks for less experience.",
   });
 }
 

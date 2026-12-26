@@ -40,7 +40,7 @@ test("the Mumbai story: short on paper, exempt after one answer", async () => {
   const sample = SAMPLES[0];
   const extraction = (await sampleExtraction(sample.hash))!;
   const before = evaluate({ extraction, facts: sample.facts, now: NOW });
-  expect(verdictHeadline(before)).toEqual({ lead: "Not eligible on paper.", punch: "You may be exempt from 3 rules." });
+  expect(verdictHeadline(before)).toEqual({ lead: "Not eligible on paper.", punch: "But 3 rules have exemptions." });
   expect(before.questions[0].field).toBe("msme");
   const after = evaluate({ extraction, facts: applyAnswer(sample.facts, "msme", "micro"), now: NOW });
   expect(after.score.exemptionsUsed).toEqual(["R01", "R02", "R03"]);

@@ -1,6 +1,6 @@
 "use client";
 
-import { verdictHeadline } from "@/lib/headline";
+import { VERDICT_WORDS, verdictHeadline } from "@/lib/headline";
 import type { Evaluation, Extraction } from "@/lib/schema";
 import { DISCLAIMER, Headline, Label, Stat } from "@/components/ui";
 import { PageChip } from "./context";
@@ -10,7 +10,7 @@ export function VerdictBlock({ evaluation }: { evaluation: Evaluation }) {
   const closing = evaluation.deadlines.find((item) => /clos|end|submission|last/i.test(item.label) && item.at) ?? evaluation.deadlines.find((item) => item.at);
   return (
     <section aria-label="Verdict">
-      <div className="mb-3" aria-live="polite"><Label>Verdict</Label></div>
+      <p className="mb-3 flex flex-wrap gap-x-3" aria-live="polite"><Label>Verdict</Label><span className="text-[13px] font-semibold">{VERDICT_WORDS[evaluation.verdict]}</span></p>
       <Headline as="h2" {...verdictHeadline(evaluation)} key={JSON.stringify(verdictHeadline(evaluation))} />
       {evaluation.verdict !== "no_criteria_found" && !evaluation.needsLot && (
         <div className="mt-8 grid max-w-lg grid-cols-3 gap-4">
@@ -29,7 +29,7 @@ export function Blockers({ extraction, evaluation }: { extraction: Extraction; e
   if (!evaluation.score.blockers.length) return null;
   return (
     <section aria-label="Blockers">
-      <Label>{evaluation.score.blockers.length === 1 ? "What blocks you" : "What blocks you, all of it"}</Label>
+      <Label>What blocks you</Label>
       <div className="mt-2 grid gap-px border bg-rule">
         {evaluation.score.blockers.map((id) => {
           const requirement = extraction.requirements.find((item) => item.id === id)!;

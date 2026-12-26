@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { Landing } from "@/components/landing";
-import { Crosshair, DISCLAIMER, Label, Stat, ThemeToggle } from "@/components/ui";
+import { Crosshair, DISCLAIMER, Headline, Label, Stat, ThemeToggle } from "@/components/ui";
 import { SAMPLES } from "@/lib/sample-list";
 import { HeroPanel } from "@/components/hero-panel";
-import { Headline } from "@/components/ui";
 
 const STEPS = [
   ["It reads", "Every rule, exemption and deadline in the PDF, following pointers like “as per Annexure-III” to the page that holds the figure."],
@@ -15,21 +14,21 @@ export default function Page() {
   return (
     <main className="mx-auto max-w-[1440px] px-4 sm:px-6">
       <div className="relative grid border-x lg:grid-cols-2">
-        <Crosshair className="left-1/2 top-[var(--fold)] hidden lg:block" />
         <section className="order-2 flex flex-col justify-between gap-12 border-t p-5 sm:p-6 lg:order-1 lg:min-h-[400px] lg:border-r lg:border-t-0">
           <div className="hidden font-display text-lg font-semibold tracking-tight lg:block">TenderLens</div>
           <Landing samples={SAMPLES.map(({ hash, title }) => ({ hash, title }))} />
         </section>
-        <section className="order-1 flex flex-col justify-between gap-14 p-5 sm:p-6 lg:order-2 lg:min-h-[400px]">
+        <section className="relative order-1 flex flex-col justify-between gap-14 p-5 sm:p-6 lg:order-2 lg:min-h-[400px]">
           <div className="flex items-start justify-between gap-6">
             <div><div className="mb-1 font-display text-lg font-semibold tracking-tight lg:hidden">TenderLens</div><Label>Eligibility check for first-time sellers</Label></div>
             <nav className="flex items-center gap-4 text-[13px]" aria-label="Main">
               <a className="link hidden sm:inline" href="#samples">Samples</a>
               <a className="link hidden sm:inline" href="#how">How it works</a>
-              <Link className="link" href="/facts">Your facts</Link>
+              <Link className="link whitespace-nowrap" href="/facts">Your facts</Link>
               <ThemeToggle />
             </nav>
           </div>
+          <Crosshair className="left-0 top-full hidden lg:block" />
           <Headline lead="You skipped bids you could have won." punch="Find out in a minute." />
         </section>
         <section className="order-4 flex flex-col justify-end border-t p-5 sm:p-6 lg:order-3 lg:min-h-[320px] lg:border-r">

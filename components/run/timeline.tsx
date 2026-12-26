@@ -15,7 +15,7 @@ export function Timeline({ run }: { run: RunState & { cancel: () => void } }) {
     return (
       <p className="mono flex flex-wrap gap-x-3" aria-live="polite">
         <span>■ Read {run.meta?.pageCount} pages, found {rules} rules</span>
-        <span className="text-ink-2">{run.live ? "just now" : "from an earlier read"}</span>
+        <span className="text-ink-2">{run.live ? "just now" : run.extraction?.promptVersion === "samples" ? "checked by hand" : "from an earlier read"}</span>
       </p>
     );
   }

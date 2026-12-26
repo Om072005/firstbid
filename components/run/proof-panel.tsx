@@ -52,7 +52,7 @@ export function ProofPanel({ hash, sampleUrl, pageCount = 1, reading }: Props) {
       {proof?.quote && missed === quoteKey && (
         <div className="corners relative mx-5 mb-4 border border-on-panel p-3"><Corners /><p className="mono">“{proof.quote}”</p><p className="mt-1 text-[13px] text-panel-2">We couldn&apos;t frame this on the page. It is on page {page}.</p></div>
       )}
-      <div className="relative min-h-0 flex-1 overflow-auto px-4 pb-4">
+      <div className="relative min-h-0 flex-1 overflow-auto px-4 pb-4 [scrollbar-gutter:stable]">
         {!source ? <Reading note="Opening the page" />
           : source.kind === "pdf" ? <PdfPage file={source.file} page={page} quote={proof?.quote} onMissed={() => setMissed(quoteKey)} />
           : source.kind === "text" ? <TextPage text={source.pages[page - 1] ?? ""} quote={proof?.quote} />
