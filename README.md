@@ -87,6 +87,8 @@ The seller is often on a phone, in a hurry, and new to tender language.
 
 - **It says why.** One sentence under the verdict names the figures that decided it, with the page. Code writes it from the checked rules.
 
+- **It prints as a report.** The checklist's print button gives an A4 document: the result, every rule with its page, the papers to submit, the dates, your answers and the quoted clauses.
+
 Eight components are adapted from [React Bits](https://reactbits.dev) (MIT + Commons Clause, licence in `components/reactbits`): TrueFocus, StatusMark, ThoughtLine, RubberSegment, SpringCheck, CountUp, ShapeGrid and Scanner. The two backgrounds load only on larger screens.
 
 ## Run it

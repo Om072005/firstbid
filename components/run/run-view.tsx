@@ -24,6 +24,7 @@ import { NextStep } from "./next-step";
 import { ProofPanel } from "./proof-panel";
 import { ProofSheet } from "./proof-sheet";
 import { type LastAnswer, LotPicker, QuestionCards } from "./question-cards";
+import { Report } from "./report";
 import { RulesTable } from "./rules-table";
 import { DetailTabs } from "./tabs";
 import { Timeline } from "./timeline";
@@ -161,6 +162,7 @@ function Results({ extraction, factsKey, sample, chat, onCloseChat }: ResultsPro
         ? <p>We couldn&apos;t find eligibility criteria in this file. They may be in a separate annexure or on the portal page.</p>
         : <RulesTable extraction={extraction} assessments={evaluation.assessments} confirmed={facts.confirmed ?? []} onConfirm={(key) => setFacts({ ...facts, confirmed: [...(facts.confirmed ?? []), key] })} />}
       <DetailTabs extraction={extraction} evaluation={evaluation} facts={facts} onAnswer={onAnswer} />
+      <Report extraction={extraction} evaluation={evaluation} facts={facts} seller={sample?.seller} />
       {chat && <ChatDrawer hash={hash} facts={facts} lotId={evaluation.lotId} onClose={onCloseChat} />}
     </>
   );

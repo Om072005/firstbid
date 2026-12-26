@@ -43,7 +43,7 @@ export function assessRequirement(requirement: Requirement, facts: BusinessFacts
   const exemptionNeeds = unique(open.flatMap(({ needs }) => needs));
   if (exemptionNeeds.length) {
     return {
-      ...common, ...best, needs: exemptionNeeds, exemptionPending: true, exemptionIndex: open[0].index,
+      ...common, ...best, fix: undefined, needs: exemptionNeeds, exemptionPending: true, exemptionIndex: open[0].index,
       reason: best.status === "missing_info" ? `You may not need this: the tender exempts ${HOLDER[open[0].exemption.who]}.` : best.reason,
     };
   }

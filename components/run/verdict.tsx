@@ -13,7 +13,7 @@ import { PageChip } from "./context";
 const TONE: Record<Evaluation["verdict"], string> = { eligible: "bg-ok", eligible_with_gaps: "bg-ok", not_eligible: "bg-bad", cannot_determine: "bg-warn", no_criteria_found: "bg-ink-3" };
 const day = (at: string) => new Date(at).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 /** Stops "2022-23" from breaking across two lines. */
-const keepYears = (text: string) => text.replace(/(\d{4})-(\d{2})\b/g, "$1\u2011$2");
+export const keepYears = (text: string) => text.replace(/(\d{4})-(\d{2})\b/g, "$1\u2011$2");
 const closingOf = (evaluation: Evaluation) => evaluation.deadlines.find((item) => item.kind === "bid_closing" && item.at);
 
 export function VerdictBlock({ extraction, evaluation }: { extraction: Extraction; evaluation: Evaluation }) {

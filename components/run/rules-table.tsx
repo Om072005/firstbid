@@ -3,11 +3,11 @@
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { ruleKey } from "@/lib/facts";
-import type { Assessment, Extraction, Requirement } from "@/lib/schema";
-import { Label, StatusMark, type RowStatus } from "@/components/ui";
+import { isRoutine, type RowStatus, type RuleRow as Row, ruleRows } from "@/lib/rules/rule-rows";
+import type { Assessment, Extraction } from "@/lib/schema";
+import { Label, StatusMark } from "@/components/ui";
 import { PageChip } from "./context";
 
-type Row = { requirement: Requirement; assessment: Assessment; status: RowStatus };
 const FILTERS: [string, (status: RowStatus) => boolean][] = [
   ["All", () => true], ["Not met", (s) => s === "not_met"], ["Missing", (s) => s === "missing_info"], ["Unclear", (s) => s === "unclear"],
   ["Exempt", (s) => s === "met_by_exemption"], ["Met", (s) => s === "met"], ["Check it", (s) => s === "needs_checking"],
@@ -18,14 +18,8 @@ type Props = { extraction: Extraction; assessments: Assessment[]; confirmed: str
 
 export function RulesTable({ extraction, assessments, confirmed, onConfirm }: Props) {
   const [filter, setFilter] = useState(0);
-  const byId = new Map(extraction.requirements.map((item) => [item.id, item]));
-  const rows = assessments.map((assessment): Row => {
-    const requirement = byId.get(assessment.requirementId)!;
-    const unchecked = requirement.citation === "unverified" && !confirmed.includes(ruleKey(extraction.fileHash, requirement.id));
-    return { requirement, assessment, status: unchecked ? "needs_checking" : assessment.status };
-  });
+  const rows = ruleRows(extraction, assessments, confirmed);
   const shown = rows.filter((row) => FILTERS[filter][1](row.status));
-  const isRoutine = (row: Row) => (row.requirement.standard || row.requirement.rule.kind === "document") && row.status !== "not_met" && row.status !== "needs_checking";
   const main = shown.filter((row) => !isRoutine(row));
   const routine = shown.filter(isRoutine);
   const list = (items: Row[]) => <ul>{items.map((row) => <RuleRow key={row.requirement.id} row={row} hash={extraction.fileHash} onConfirm={onConfirm} />)}</ul>;

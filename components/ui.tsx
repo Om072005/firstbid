@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { Moon, Sun } from "lucide-react";
 import { writeRaw } from "@/lib/client/storage";
-import type { Status } from "@/lib/schema";
+import type { RowStatus } from "@/lib/rules/rule-rows";
 
 export const Label = ({ children }: { children: React.ReactNode }) => <span className="label">({children})</span>;
 
@@ -37,7 +37,6 @@ export const Stat = ({ value, label }: { value: React.ReactNode; label: string }
   <div><div className="stat tabular-nums">{value}</div><div className="mt-1 text-sm text-ink-2">{label}</div></div>
 );
 
-export type RowStatus = Status | "needs_checking";
 export const STATUS: Record<RowStatus, { word: string; color: string }> = {
   met: { word: "Met", color: "bg-ok" },
   met_by_exemption: { word: "Exempt", color: "bg-exempt" },

@@ -23,7 +23,8 @@ export function describeFact(field: string, facts: BusinessFacts): string {
     case "msme": return facts.msme?.udyamRegistered ? `Yes, ${facts.msme.category}` : "Not registered";
     case "turnover": return facts.turnover?.map((year) => `${year.fy}: ${year.notStarted ? "not started" : formatInr(year.amountInr)}`).join(" · ") ?? "";
     case "netWorthInr": return formatInr(facts.netWorthInr ?? 0);
-    case "experienceYears": return `${facts.experienceYears} years`;
+    case "experienceYears": return `${facts.experienceYears} ${facts.experienceYears === 1 ? "year" : "years"}`;
+    case "incorporatedOn": return facts.incorporatedOn ? new Date(facts.incorporatedOn).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }) : "";
     case "pastWorks": return facts.pastWorks?.length ? facts.pastWorks.map((work) => `${work.title} (${formatInr(work.valueInr)})`).join(" · ") : "None";
     case "supplierRole": return roleLabel(facts.supplierRole ?? "");
     case "entityType": return roleLabel(facts.entityType ?? "");
