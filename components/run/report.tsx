@@ -40,8 +40,8 @@ export function Report(props: Props) {
   const rows = numberRows(ruleRows(extraction, evaluation.assessments, facts.confirmed ?? []));
   return createPortal(
     <article className="report" aria-label="Printable report">
-      <style>{`@page { @bottom-left { content: "TenderLens  |  ${footerText(meta.tenderRef ?? meta.title)}"; } }`}</style>
-      <header className="report-head"><strong>TenderLens</strong><span>Tender eligibility report<br />{when(new Date())} IST</span></header>
+      <style>{`@page { @bottom-left { content: "FirstBid  |  ${footerText(meta.tenderRef ?? meta.title)}"; } }`}</style>
+      <header className="report-head"><strong>FirstBid</strong><span>Tender eligibility report<br />{when(new Date())} IST</span></header>
       <h1>{meta.title}</h1>
       <TenderFacts {...props} />
       <Result {...props} />

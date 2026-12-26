@@ -25,7 +25,7 @@ describe("printed report", () => {
   });
   test("makes a safe file name and footer from text in the PDF", () => {
     const { meta } = extraction([], { tenderRef: "GEM/2025/B/6097146" });
-    expect(reportFileName(meta)).toBe("TenderLens-report-GEM-2025-B-6097146");
+    expect(reportFileName(meta)).toBe("FirstBid-report-GEM-2025-B-6097146");
     expect(footerText('GEM/1"; } body { display: none } \\')).not.toMatch(/["\\{};]/);
   });
 });

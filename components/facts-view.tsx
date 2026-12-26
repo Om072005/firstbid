@@ -15,7 +15,7 @@ export function FactsView() {
   const fields = Object.keys(facts.answeredAt).sort((a, b) => facts.answeredAt[b].localeCompare(facts.answeredAt[a]));
   return (
     <main className="mx-auto min-h-dvh max-w-4xl px-4 py-4 sm:border-x sm:px-8">
-      <div className="flex items-center justify-between"><Link href="/" className="tap inline-flex items-center font-display text-lg font-semibold tracking-tight">TenderLens</Link><ThemeToggle /></div>
+      <div className="flex items-center justify-between"><Link href="/" className="tap inline-flex items-center font-display text-lg font-semibold tracking-tight">FirstBid</Link><ThemeToggle /></div>
       <div className="mt-10 sm:mt-16"><Headline lead="What you've told the agent." punch="It's kept in this browser." /></div>
       {fields.length === 0 ? (
         <div className="mt-10 border-t pt-6"><p>Nothing yet. There is no form to fill: the agent asks when a tender needs to know.</p><Link href="/" className="btn btn-primary mt-4">Check a tender ↗</Link></div>

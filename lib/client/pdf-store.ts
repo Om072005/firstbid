@@ -1,7 +1,7 @@
 "use client";
 
 /** Keeps the uploaded PDF in this browser (IndexedDB) for the proof panel. The server deletes its copy. */
-const DB = "tenderlens";
+const DB = "firstbid";
 const STORE = "pdfs";
 const KEEP = 5;
 const session = new Map<string, Blob>();

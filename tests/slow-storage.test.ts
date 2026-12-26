@@ -21,7 +21,7 @@ vi.mock("node:fs/promises", async (original) => {
 
 let folder: string;
 beforeAll(async () => {
-  folder = await mkdtemp(path.join(tmpdir(), "tenderlens-slow-"));
+  folder = await mkdtemp(path.join(tmpdir(), "firstbid-slow-"));
   for (const [name, value] of Object.entries({ VERCEL: "1", TEMP: folder, TMP: folder, TMPDIR: folder, GOOGLE_GENERATIVE_AI_API_KEY: "test", LOCAL_MODEL_URL: "", BLOB_READ_WRITE_TOKEN: "", DEMO_MODE: "" })) vi.stubEnv(name, value);
   for (const level of ["info", "warn"] as const) vi.spyOn(console, level).mockImplementation(() => {});
 });

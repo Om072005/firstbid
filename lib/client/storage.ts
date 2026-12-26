@@ -3,7 +3,7 @@
 /** localStorage with an in-memory fallback, so a blocked or full store never breaks the app. */
 const memory = new Map<string, string>();
 const listeners = new Map<string, Set<() => void>>();
-const PREFIX = "tenderlens:";
+const PREFIX = "firstbid:";
 let persistent = true;
 
 export const isPersistent = () => persistent;

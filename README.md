@@ -2,7 +2,7 @@
 
 **Can I bid on this tender? Find out in about a minute, with proof from the page.**
 
-Micro and small businesses bidding on GeM or a state portal for the first time read "₹50 lakh average turnover, 3 years' experience" on page 1 and close the tab. The same bid often exempts them two pages later. TenderLens reads the tender PDF, finds every eligibility rule and exemption, asks only the facts it needs, and gives a verdict where every reason opens the page and frames the clause.
+Micro and small businesses bidding on GeM or a state portal for the first time read "₹50 lakh average turnover, 3 years' experience" on page 1 and close the tab. The same bid often exempts them two pages later. FirstBid reads the tender PDF, finds every eligibility rule and exemption, asks only the facts it needs, and gives a verdict where every reason opens the page and frames the clause.
 
 Built for AI Agent Hackathon 2026.
 
@@ -49,7 +49,7 @@ Blue steps are the agent's. Everything else is code.
 | `plan_questions` | both | Code ranks facts by how many rules each settles; the agent words tender-specific questions |
 | `judge_freeform` | agent | Whether past work counts as "similar"; under 0.7 confidence it stays unclear |
 
-The Agent trace tab lists every step, who decided it and why.
+You watch these decisions live while a tender is read: the tool, who chose it, why, and what came back. The Agent trace tab keeps the full list, and the chat shows which pages the agent searched or read before it answered.
 
 ## Privacy
 
@@ -91,7 +91,7 @@ The seller is often on a phone, in a hurry, and new to tender language.
 
 - **You can try a rule first.** The home page lets a visitor set a turnover and see one real rule decided, by the same rule engine as a full check.
 
-Eleven components are adapted from [React Bits](https://reactbits.dev) (MIT + Commons Clause, licence in `components/reactbits`): TrueFocus, StatusMark, ThoughtLine, RubberSegment, SpringCheck, CountUp, ShapeGrid, Scanner, RubberSegment, WakeSlider and SwipeRow. The two backgrounds load only on larger screens.
+Ten components are adapted from [React Bits](https://reactbits.dev) (MIT + Commons Clause, licence in `components/reactbits`): TrueFocus, StatusMark, ThoughtLine, RubberSegment, SpringCheck, CountUp, ShapeGrid, Scanner, WakeSlider and SwipeRow. The two backgrounds load only on larger screens.
 
 ## Run it
 

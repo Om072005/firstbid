@@ -22,9 +22,9 @@ function fold(line: string): string {
 
 export function buildCalendar(title: string, hash: string, deadlines: Deadline[], now = new Date()): string {
   const events = deadlines.flatMap(({ label, at }, i) => (at ? [
-    "BEGIN:VEVENT", `UID:${hash.slice(0, 16)}-${i}@tenderlens`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(new Date(at))}`,
+    "BEGIN:VEVENT", `UID:${hash.slice(0, 16)}-${i}@firstbid`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(new Date(at))}`,
     `SUMMARY:${escape(`${label}: ${title}`)}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escape(label)}`, "TRIGGER:-P1D", "END:VALARM",
     "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escape(label)}`, "TRIGGER:-PT3H", "END:VALARM", "END:VEVENT",
   ] : []));
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TenderLens//EN", ...events, "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//FirstBid//EN", ...events, "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
 }

@@ -18,7 +18,7 @@ const storeId = () => process.env.BLOB_READ_WRITE_TOKEN?.split("_")[3]?.toLowerC
 export const UPLOAD_PREFIX = "uploads/";
 
 const access = (): "public" | "private" => (process.env.BLOB_ACCESS === "public" ? "public" : "private");
-const localRoot = () => (process.env.VERCEL ? path.join(tmpdir(), "tenderlens") : path.join(process.cwd(), ".data"));
+const localRoot = () => (process.env.VERCEL ? path.join(tmpdir(), "firstbid") : path.join(process.cwd(), ".data"));
 
 /** Values still on their way to storage. Reads see them at once, so nobody has to wait for a slow disk. */
 const saving = new Map<string, { value: unknown; done: Promise<void> }>();

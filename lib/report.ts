@@ -22,7 +22,7 @@ export function reportFacts(facts: BusinessFacts): { prompt: string; answer: str
 /** The name a browser suggests for the saved PDF. */
 export function reportFileName({ tenderRef, title }: Extraction["meta"]): string {
   const name = (tenderRef || title).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60);
-  return `TenderLens-report-${name || "tender"}`;
+  return `FirstBid-report-${name || "tender"}`;
 }
 
 /** Text read from a PDF is untrusted, so only plain characters reach the stylesheet's page footer. */

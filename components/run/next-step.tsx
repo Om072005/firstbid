@@ -13,7 +13,7 @@ export function NextStep({ evaluation, title }: { evaluation: Evaluation; title:
 
   const send = async () => {
     const { lead, punch } = verdictHeadline(evaluation);
-    const text = [title, `${lead} ${punch}`, "", "Papers to collect:", ...papers.map((item) => `- ${item.doc}`), "", "Checked with TenderLens. Confirm with the tender document."].join("\n");
+    const text = [title, `${lead} ${punch}`, "", "Papers to collect:", ...papers.map((item) => `- ${item.doc}`), "", "Checked with FirstBid. Confirm with the tender document."].join("\n");
     try {
       if (navigator.share) await navigator.share({ title: "Papers for the tender", text });
       else {

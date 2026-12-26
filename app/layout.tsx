@@ -9,7 +9,7 @@ const instrument = Instrument_Serif({ variable: "--font-instrument", subsets: ["
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin", "latin-ext"] });
 
 export const metadata: Metadata = {
-  title: { default: "TenderLens: can I bid on this tender?", template: "%s · TenderLens" },
+  title: { default: "FirstBid: can I bid on this tender?", template: "%s · FirstBid" },
   description: "Drop a government tender PDF. Find out in about a minute whether your small business can bid, with proof from the page.",
 };
 
@@ -18,7 +18,7 @@ export const viewport: Viewport = {
   themeColor: [{ media: "(prefers-color-scheme: light)", color: "#e4e4e0" }, { media: "(prefers-color-scheme: dark)", color: "#111111" }],
 };
 
-const applyTheme = `try{var t=localStorage.getItem("tenderlens:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.classList.add("dark")}catch(e){}`;
+const applyTheme = `try{var t=localStorage.getItem("firstbid:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.classList.add("dark")}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

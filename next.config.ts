@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   },
   // The sample extractions are read from disk by the API routes.
   outputFileTracingIncludes: { "/api/**": ["./public/samples/*.json"] },
+  outputFileTracingExcludes: { "/api/**": ["./.data/**"] },
   async headers() {
     return [{
       source: "/(.*)",

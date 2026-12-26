@@ -32,7 +32,7 @@ export default function Page() {
   return (
     <main className="mx-auto max-w-[1440px] sm:px-6">
       <header className="gutter flex min-h-14 items-center justify-between gap-4 sm:border-x">
-        <span className="font-display text-xl font-semibold tracking-tight">TenderLens</span>
+        <span className="font-display text-xl font-semibold tracking-tight">FirstBid</span>
         <nav className="flex items-center gap-5 text-sm" aria-label="Main">
           <a className="link hidden sm:inline" href="#samples">Samples</a>
           <a className="link hidden sm:inline" href="#how">How it works</a>
