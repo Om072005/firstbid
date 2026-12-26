@@ -52,7 +52,7 @@ The Agent trace tab lists every step, who decided it and why.
 ## Privacy
 
 - Your answers live in this browser. The verdict is computed there too.
-- They leave it in two cases only: when you use chat, and when past work has to be judged for similarity. Neither is stored or logged.
+- They leave it in two cases only: when you use chat, and when past work has to be judged for similarity (only the past works are sent). Neither is stored or logged.
 - An uploaded PDF is deleted from the server when the run ends. The extracted public tender data is cached by file hash.
 - Free model tiers may train on inputs, so upload public tender documents only.
 

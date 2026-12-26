@@ -51,7 +51,7 @@ export function Landing({ samples }: { samples: { hash: string; title: string }[
           className={`mt-4 border border-dashed p-4 ${state === "over" ? "border-ink bg-surface" : ""}`}
         >
           <p>Drop a tender PDF here. The agent asks only what it needs and shows you the clause.</p>
-          <p className="mt-2 text-[13px] text-ink-2">Upload public tender documents only. PDF up to {Math.round((config?.maxBytes ?? 25 * 1024 * 1024) / 1024 / 1024)} MB. Your answers stay in this browser.</p>
+          <p className="mt-2 text-[13px] text-ink-2">Upload public tender documents only. PDF up to {Math.round((config?.maxBytes ?? 25 * 1024 * 1024) / 1024 / 1024)} MB. Your answers are kept in this browser, not on our server.</p>
         </div>
       )}
       <input ref={input} type="file" accept="application/pdf,.pdf" className="sr-only" tabIndex={-1} aria-label="Tender PDF" onChange={(event) => { void take(event.target.files?.[0]); event.target.value = ""; }} />

@@ -122,6 +122,7 @@ function Works({ facts, onAnswer }: Props) {
         <button className="btn btn-primary" disabled={unfinished}>{unfinished ? "Add the title, value and date" : current.length ? `Save ${current.length} work${current.length > 1 ? "s" : ""}` : "I have none"}</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => { setWorks(current); setDraft(BLANK); }}>Add another</button>
       </div>
+      <p className="text-[13px] text-ink-2">The model reads the titles to judge whether the work is similar. They aren&apos;t stored on our server.</p>
     </form>
   );
 }

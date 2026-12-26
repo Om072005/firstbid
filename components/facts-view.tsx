@@ -16,7 +16,7 @@ export function FactsView() {
   return (
     <main className="mx-auto min-h-dvh max-w-4xl border-x px-5 py-6 sm:px-8">
       <div className="flex items-center justify-between"><Link href="/" className="font-display text-lg font-semibold tracking-tight">TenderLens</Link><ThemeToggle /></div>
-      <div className="mt-16"><Headline lead="What you've told the agent." punch="It stays in this browser." /></div>
+      <div className="mt-16"><Headline lead="What you've told the agent." punch="It's kept in this browser." /></div>
       {fields.length === 0 ? (
         <div className="mt-10 border-t pt-6"><p>Nothing yet. There is no form to fill: the agent asks when a tender needs to know.</p><Link href="/" className="btn btn-primary mt-4">Check a tender ↗</Link></div>
       ) : (
