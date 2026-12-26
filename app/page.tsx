@@ -45,9 +45,12 @@ export default function Page() {
         <section className="gutter flex flex-col justify-between gap-8 pb-8 pt-8 sm:pb-10 lg:border-r lg:pt-12">
           <div>
             <Label>For first-time government sellers</Label>
-            <div className="mt-4"><Headline lead="You skipped bids you could have won." punch="Find out in a minute." /></div>
+            <div className="mb-8 mt-4"><Headline lead="You skipped bids you could have won." punch="Find out in a minute." /></div>
+            <Landing sampleCount={SAMPLES.length} />
           </div>
-          <Landing sampleCount={SAMPLES.length} />
+          <div className="grid grid-cols-3 gap-4 border-t pt-6">
+            <Stat value="1 min" label="to a verdict" /><Stat value="≤ 5" label="questions at a time" /><Stat value="0 forms" label="no sign-up needed" />
+          </div>
         </section>
         <Crosshair className="left-1/2 top-full z-10 hidden lg:block" />
         <section aria-label="What the agent finds"><HeroPanel /></section>
@@ -55,10 +58,6 @@ export default function Page() {
 
       <RecentTenders />
       {TRY_RULE && <TurnoverCheck rule={TRY_RULE} />}
-
-      <section className="gutter grid grid-cols-3 gap-4 border-t py-6 sm:border-x" aria-label="At a glance">
-        <Stat value="1 min" label="to a verdict" /><Stat value="≤ 5" label="questions at a time" /><Stat value="0 forms" label="no sign-up needed" />
-      </section>
 
       <section id="samples" className="gutter border-t py-8 sm:border-x">
         <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">No tender at hand? Be one of these sellers.</h2>

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Document, Page } from "react-pdf";
 import "react-pdf/dist/Page/TextLayer.css";
 import "./pdfjs";
+import { boxEdges } from "@/lib/pdf/box-edges";
 import { matchSpans } from "@/lib/pdf/match-spans";
 import { Corners } from "@/components/ui";
 
@@ -17,16 +18,16 @@ const MAX_TRIES = 60;
 
 /** Where the quote sits inside the frame, or undefined while this page's text isn't there yet. */
 function findQuote(frame: HTMLElement, page: number, quote: string): Omit<Box, "key"> | undefined {
-  // On a phone the print is tiny, and a full margin would cover the next line.
   const pad = frame.clientWidth < SMALL_PAGE_PX ? PAD / 3 : PAD;
   const spans = [...frame.querySelectorAll<HTMLElement>(`[data-page-number="${page}"] .react-pdf__Page__textContent span[role='presentation']`)];
   const rects = matchSpans(quote, spans.map((span) => span.textContent ?? "")).map((i) => spans[i].getBoundingClientRect()).filter((rect) => rect.width > 0);
   if (!rects.length) return undefined;
   const origin = frame.getBoundingClientRect();
-  const top = Math.min(...rects.map((rect) => rect.top)) - origin.top - pad;
+  const lines = spans.map((span) => span.getBoundingClientRect()).filter((rect) => rect.width > 0);
+  const { top, bottom } = boxEdges(rects, lines, pad);
   const left = Math.max(0, Math.min(...rects.map((rect) => rect.left)) - origin.left - pad);
   const right = Math.min(origin.width, Math.max(...rects.map((rect) => rect.right)) - origin.left + pad);
-  return { top, left, width: right - left, height: Math.max(...rects.map((rect) => rect.bottom)) - origin.top + pad - top };
+  return { top: top - origin.top, left, width: right - left, height: bottom - top };
 }
 
 /** One PDF page with a selection box drawn round the quote, using the text layer's own positions. */
