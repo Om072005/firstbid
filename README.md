@@ -74,18 +74,20 @@ The Agent trace tab lists every step, who decided it and why.
 | Verdicts right | 9 of 9 |
 | Time per tender | 15 to 44 s |
 
-These are one run per tender. The prompts and checks were tuned on the same three tenders, and runs vary: earlier ones missed rules that these found. As a second check, we ran seven other GeM tenders. Turnover, years of experience and MSE/startup exemptions matched the figures printed on page 1 in all seven, after fixing errors that the first pass over them exposed.
+These are one run per tender. The prompts and checks were tuned on the same three tenders, and runs vary: earlier ones missed rules that these found. As a second check, we ran six other GeM tenders. Turnover, years of experience and MSE/startup exemptions matched the figures printed on page 1 in all six, after fixing errors that the first pass over them exposed.
 
 ## Design
 
 The seller is often on a phone, in a hurry, and new to tender language.
 
 - **The question comes first.** On a phone it sits right under the verdict, with full-width buttons, a hint on where to find the answer, and an undo.
-- **Yellow means the tender's own words.** The highlighter colour is used for nothing else.
+- **Yellow means the tender's own words.** The highlighter colour marks quoted clauses, and sweeps the page while the agent reads it.
 - **You never lose your place.** The tender page opens beside the answers on a computer, as a side sheet on a tablet and as a bottom sheet on a phone. The Back button closes it.
 - **Motion has a job.** It shows progress, a changed number or where the focus moved. It stops when the device asks for reduced motion.
 
-Six small components are adapted from [React Bits](https://reactbits.dev) (MIT + Commons Clause, licence in `components/reactbits`): TrueFocus, StatusMark, ThoughtLine, RubberSegment, SpringCheck and CountUp.
+- **It says why.** One sentence under the verdict names the figures that decided it, with the page. Code writes it from the checked rules.
+
+Eight components are adapted from [React Bits](https://reactbits.dev) (MIT + Commons Clause, licence in `components/reactbits`): TrueFocus, StatusMark, ThoughtLine, RubberSegment, SpringCheck, CountUp, ShapeGrid and Scanner. The two backgrounds load only on larger screens.
 
 ## Run it
 

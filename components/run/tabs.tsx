@@ -3,7 +3,7 @@
 import { useState } from "react";
 import SpringCheck from "@/components/reactbits/SpringCheck";
 import { draftCoverLetter, findPlaceholders } from "@/lib/cover-letter";
-import { buildCalendar } from "@/lib/ics";
+import { saveCalendar } from "@/lib/client/save-calendar";
 import type { BusinessFacts, ChecklistItem, Evaluation, Extraction, TraceStep } from "@/lib/schema";
 import { PageChip } from "./context";
 
@@ -66,9 +66,7 @@ function Deadlines({ evaluation, extraction }: Props) {
   const { deadlines } = evaluation;
   if (!deadlines.length) return <p className="text-ink-2">We found no dates in this tender. Check the portal for the closing time.</p>;
   const download = () => {
-    const url = URL.createObjectURL(new Blob([buildCalendar(extraction.meta.title, extraction.fileHash, deadlines)], { type: "text/calendar" }));
-    Object.assign(document.createElement("a"), { href: url, download: "tender-deadlines.ics" }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    saveCalendar(extraction.meta.title, extraction.fileHash, deadlines);
   };
   return (
     <>

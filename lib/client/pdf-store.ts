@@ -36,6 +36,17 @@ export async function savePdf(hash: string, file: Blob): Promise<void> {
   }
 }
 
+export async function deletePdf(hash: string): Promise<void> {
+  session.delete(hash);
+  try {
+    const db = await open();
+    await done(db.transaction(STORE, "readwrite").objectStore(STORE).delete(hash));
+    db.close();
+  } catch {
+    // Nothing was stored if IndexedDB isn't available.
+  }
+}
+
 export async function loadPdf(hash: string): Promise<Blob | undefined> {
   if (session.has(hash)) return session.get(hash);
   try {

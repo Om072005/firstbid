@@ -1,26 +1,49 @@
 "use client";
 
+import { CalendarClock } from "lucide-react";
+import { useState } from "react";
 import CountUp from "@/components/reactbits/CountUp";
 import { VERDICT_WORDS, verdictHeadline } from "@/lib/headline";
+import { saveCalendar } from "@/lib/client/save-calendar";
+import { verdictReason } from "@/lib/rules/verdict-reason";
 import type { Evaluation, Extraction } from "@/lib/schema";
 import { DISCLAIMER, Headline, Label, Stat } from "@/components/ui";
 import { PageChip } from "./context";
 
 const TONE: Record<Evaluation["verdict"], string> = { eligible: "bg-ok", eligible_with_gaps: "bg-ok", not_eligible: "bg-bad", cannot_determine: "bg-warn", no_criteria_found: "bg-ink-3" };
 const day = (at: string) => new Date(at).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
+/** Stops "2022-23" from breaking across two lines. */
+const keepYears = (text: string) => text.replace(/(\d{4})-(\d{2})\b/g, "$1\u2011$2");
 const closingOf = (evaluation: Evaluation) => evaluation.deadlines.find((item) => item.kind === "bid_closing" && item.at);
 
-export function VerdictBlock({ evaluation }: { evaluation: Evaluation }) {
+export function VerdictBlock({ extraction, evaluation }: { extraction: Extraction; evaluation: Evaluation }) {
   const closing = closingOf(evaluation);
   const words = verdictHeadline(evaluation);
+  const why = verdictReason(extraction.requirements, evaluation);
   return (
     <section aria-label="Verdict">
-      <p className="mb-3 flex flex-wrap items-center gap-x-3 text-sm" aria-live="polite">
-        <span className="inline-flex items-center gap-2 font-semibold"><span aria-hidden className={`size-2.5 ${TONE[evaluation.verdict]}`} />{VERDICT_WORDS[evaluation.verdict]}</span>
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 text-sm">
+        <span aria-live="polite" className="inline-flex items-center gap-2 font-semibold"><span aria-hidden className={`size-2.5 ${TONE[evaluation.verdict]}`} />{VERDICT_WORDS[evaluation.verdict]}</span>
         {closing && <span className={closing.closed ? "text-bad" : "text-ink-2"}>{closing.closed ? "Closed" : "Closes"} {day(closing.at!)}</span>}
-      </p>
+      </div>
       <Headline as="h2" {...words} key={JSON.stringify(words)} />
+      {why && <p className="mt-4 max-w-prose text-base">{keepYears(why.text)} {why.page && <PageChip page={why.page} quote={why.quote} label="Why this verdict" />}</p>}
     </section>
+  );
+}
+
+/** Shown while the bid is still open. */
+export function Reminder({ extraction, evaluation }: { extraction: Extraction; evaluation: Evaluation }) {
+  const [saved, setSaved] = useState(false);
+  const closing = closingOf(evaluation);
+  if (!closing || closing.closed) return null;
+  const left = closing.daysLeft === undefined || closing.daysLeft < 1 ? "Closes today" : `${closing.daysLeft} ${closing.daysLeft === 1 ? "day" : "days"} left to bid`;
+  return (
+    <div className="no-print flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y py-2">
+      <span className="inline-flex items-center gap-2 font-medium"><CalendarClock aria-hidden className="size-5" />{left}</span>
+      <button type="button" className="btn" onClick={() => { saveCalendar(extraction.meta.title, extraction.fileHash, [closing]); setSaved(true); }}>Remind me</button>
+      <span role="status" className="w-full text-sm text-ink-2 empty:hidden">{saved && "Open the file to add it to your calendar. It reminds you a day before and three hours before."}</span>
+    </div>
   );
 }
 

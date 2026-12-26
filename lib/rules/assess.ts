@@ -3,7 +3,8 @@ import type { Assessment, BusinessFacts, Requirement, Status } from "@/lib/schem
 import { evaluateRule, type EvalContext, type RuleResult } from "./evaluate";
 import { qualifiesFor } from "./exemptions";
 
-const HOLDER = { mse: "a micro or small enterprise", startup: "a recognised startup", other: "an exempt bidder" };
+export const EVIDENCE_PREFIX = "Without the exemption: ";
+export const HOLDER = { mse: "a micro or small enterprise", startup: "a recognised startup", other: "an exempt bidder" };
 
 /** Assesses one requirement. Exemptions are weighed before the rule they relax asks for anything. */
 export function assessRequirement(requirement: Requirement, facts: BusinessFacts, ctx: EvalContext): Assessment {
@@ -19,7 +20,7 @@ export function assessRequirement(requirement: Requirement, facts: BusinessFacts
     return {
       ...common, status: "met_by_exemption", decidedBy: "code", confidence: 1, needs: [], exemptionIndex: waiver.index,
       reason: `This tender exempts you as ${HOLDER[waiver.exemption.who]}.`,
-      ...(base.status === "not_met" ? { evidence: `Without the exemption: ${base.reason}` } : {}),
+      ...(base.status === "not_met" ? { evidence: `${EVIDENCE_PREFIX}${base.reason}` } : {}),
     };
   }
   const relaxed = granted.flatMap(({ exemption, index }) =>

@@ -2,6 +2,7 @@
 
 import { useReducedMotion } from "framer-motion";
 import { useState } from "react";
+import { HeroGrid } from "@/components/hero-grid";
 import TrueFocus from "@/components/reactbits/TrueFocus";
 
 /** Three clauses from the first sample tender, and what each one means for a small firm. */
@@ -18,8 +19,9 @@ export function HeroPanel() {
   const [picked, setPicked] = useState(false);
   return (
     <figure className="on-black flex h-full flex-col bg-panel text-on-panel">
-      <div className="flex flex-1 items-end overflow-hidden px-5 pt-6 sm:px-10 sm:pt-10">
-        <div className="w-full self-end bg-[#f6f5f0] px-6 pb-7 pt-5 text-[#141414] sm:px-9 lg:pb-10 lg:pt-7">
+      <div className="relative flex flex-1 items-end overflow-hidden px-5 pt-6 sm:px-10 sm:pt-10">
+        <HeroGrid />
+        <div className="relative w-full self-end bg-[#f6f5f0] px-6 pb-7 pt-5 text-[#141414] sm:px-9 lg:pb-10 lg:pt-7">
           <div aria-hidden className="mb-5 flex justify-between border-b border-[#141414]/20 pb-2 text-xs"><span>Bid Document</span><span>46 support staff, Mumbai</span></div>
           <TrueFocus
             items={CLAUSES.map(({ text }) => text)} index={index} onIndexChange={setIndex} manualMode={picked || still !== false}

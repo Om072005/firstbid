@@ -3,6 +3,7 @@ import { Landing } from "@/components/landing";
 import { Crosshair, DISCLAIMER, Headline, Label, Stat, ThemeToggle } from "@/components/ui";
 import { SAMPLES } from "@/lib/sample-list";
 import { HeroPanel } from "@/components/hero-panel";
+import { RecentTenders } from "@/components/recent-tenders";
 
 const STEPS = [
   ["It reads", "Every rule, exemption and deadline in the PDF, following pointers like “as per Annexure-III” to the page that holds the figure."],
@@ -34,6 +35,8 @@ export default function Page() {
         <Crosshair className="left-1/2 top-full z-10 hidden lg:block" />
         <section aria-label="What the agent finds"><HeroPanel /></section>
       </div>
+
+      <RecentTenders />
 
       <section className="gutter grid grid-cols-3 gap-4 border-t py-6 sm:border-x" aria-label="At a glance">
         <Stat value="1 min" label="to a verdict" /><Stat value="≤ 5" label="questions at a time" /><Stat value="0 forms" label="no sign-up needed" />

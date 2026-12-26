@@ -5,12 +5,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { postJson } from "@/lib/client/api";
 import { useRun } from "@/lib/client/use-run";
+import { rememberTender } from "@/lib/client/recent";
 import { useLayers } from "@/lib/client/use-layers";
 import { useStored } from "@/lib/client/use-stored";
 import { isWide, useWide } from "@/lib/client/use-wide";
 import { describeFact } from "@/lib/fact-text";
 import { applyAnswer, EMPTY_FACTS } from "@/lib/facts";
 import { judgementKey } from "@/lib/rules/evaluate";
+import { VERDICT_WORDS } from "@/lib/headline";
+import { closingTime } from "@/lib/rules/deadlines";
 import { evaluate } from "@/lib/rules/evaluation";
 import type { Sample } from "@/lib/sample-list";
 import { BusinessFactsSchema, type Extraction, type Judgements, JudgementsSchema, type Question, type Warning } from "@/lib/schema";
@@ -24,7 +27,7 @@ import { type LastAnswer, LotPicker, QuestionCards } from "./question-cards";
 import { RulesTable } from "./rules-table";
 import { DetailTabs } from "./tabs";
 import { Timeline } from "./timeline";
-import { Blockers, Score, VerdictBlock } from "./verdict";
+import { Blockers, Reminder, Score, VerdictBlock } from "./verdict";
 
 const LotSchema = z.string();
 const NO_JUDGEMENTS: Judgements = {};
@@ -52,7 +55,7 @@ export function RunView({ hash, sample }: { hash: string; sample?: Sample }) {
   return (
     <ProofContext.Provider value={context}>
       <header className="gutter sticky top-0 z-30 flex min-h-14 items-center justify-between gap-4 border-b bg-bg">
-        <div className="flex min-w-0 items-center gap-4"><Link href="/" className="tap inline-flex items-center font-display text-lg font-semibold tracking-tight">TenderLens</Link><span className="truncate text-sm text-ink-2">{sample?.title ?? run.meta?.title ?? "Reading your tender"}</span></div>
+        <div className="flex min-w-0 items-center gap-4"><Link href="/" className="tap inline-flex shrink-0 items-center font-display text-lg font-semibold tracking-tight">TenderLens</Link><span className="truncate text-sm text-ink-2">{sample?.title ?? run.meta?.title ?? "Reading your tender"}</span></div>
         <nav className="no-print flex shrink-0 items-center gap-4 text-sm" aria-label="Main">
           {!sample && <Link className="link tap hidden items-center sm:inline-flex" href="/facts">Your facts</Link>}
           {run.extraction && <button type="button" className="btn hidden lg:inline-flex" onClick={() => open("chat")}>Ask a question</button>}
@@ -88,7 +91,7 @@ function Streaming({ run }: { run: ReturnType<typeof useRun> }) {
       <Label>{run.requirements.length ? `${run.requirements.length} rules so far` : "Rules appear here as the agent finds them"}</Label>
       <ul className="mt-2 border-t">
         {run.requirements.map((item) => <li key={item.id} className="flex min-h-11 items-center justify-between gap-4 border-b py-2" style={{ animation: "arrive 0.3s ease-out" }}><span>{item.summary}</span>{item.pages[0] && <PageChip page={item.pages[0]} quote={item.quote} label={item.summary} />}</li>)}
-        {[72, 58, 66].map((width) => <li key={width} className="flex h-10 items-center border-b"><span className="skeleton h-3" style={{ width: `${width}%` }} /></li>)}
+        {[72, 58, 66].map((width) => <li key={width} className="flex h-10 items-center border-b"><span className="skeleton skeleton-scan h-3" style={{ width: `${width}%` }} /></li>)}
       </ul>
     </section>
   );
@@ -118,6 +121,13 @@ function Results({ extraction, factsKey, sample, chat, onCloseChat }: ResultsPro
     setLast({ prompt: question.prompt, said: describeFact(question.field, next), undo: () => { setFacts(facts); setLast(undefined); } });
   };
 
+  // Samples aren't the seller's own tenders, so they stay out of the list on the home page.
+  const verdictWords = VERDICT_WORDS[evaluation.verdict];
+  const isSample = sample !== undefined;
+  useEffect(() => {
+    if (!isSample) rememberTender({ hash, title: extraction.meta.title, verdict: verdictWords, closesAt: closingTime(extraction.meta) });
+  }, [hash, isSample, extraction.meta, verdictWords]);
+
   const asked = useRef("");
   useEffect(() => {
     const open = extraction.requirements.flatMap(({ rule }) => (rule.kind === "similar_works" ? (facts.pastWorks ?? []).map((work) => judgementKey(rule.similarDefinition, work.title)) : [])).filter((key) => !judgements[key]);
@@ -139,10 +149,11 @@ function Results({ extraction, factsKey, sample, chat, onCloseChat }: ResultsPro
           <button type="button" className="link tap shrink-0 self-start text-right" onClick={() => { setFacts(sample.facts); setLast(undefined); }}>Start over</button>
         </div>
       )}
-      <VerdictBlock evaluation={evaluation} />
+      <VerdictBlock extraction={extraction} evaluation={evaluation} />
       {lots.length > 1 && <LotPicker lots={lots} value={evaluation.lotId} onPick={setLotId} />}
       {(evaluation.questions.length > 0 || last) && <div className="no-print"><QuestionCards questions={evaluation.questions} facts={facts} last={last} onAnswer={onQuestion} /></div>}
       {evaluation.questions.length === 0 && !evaluation.needsLot && <NextStep evaluation={evaluation} title={extraction.meta.title} />}
+      <Reminder extraction={extraction} evaluation={evaluation} />
       <Score evaluation={evaluation} />
       <Notices warnings={extraction.warnings} />
       <Blockers extraction={extraction} evaluation={evaluation} />

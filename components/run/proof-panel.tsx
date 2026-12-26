@@ -7,6 +7,7 @@ import { loadPdf } from "@/lib/client/pdf-store";
 import { matchSpans } from "@/lib/pdf/match-spans";
 import { Corners, PixelBlocks } from "@/components/ui";
 import { useProof } from "./context";
+import { ScanOverlay } from "./scan-overlay";
 
 const PdfPage = dynamic(() => import("./pdf-page"), { ssr: false, loading: () => <Reading note="Opening the page" /> });
 
@@ -59,12 +60,14 @@ export function ProofPanel({ hash, sampleUrl, pageCount = 1, reading, onClose }:
       {proof?.quote && missed === quoteKey && (
         <div className="corners relative mx-5 mb-4 border border-on-panel p-3"><Corners /><p className="mono">“{proof.quote}”</p><p className="mt-1 text-sm text-panel-2">We couldn&apos;t frame this on the page. It is on page {page}.</p></div>
       )}
-      <div className="relative min-h-0 flex-1 overflow-auto overscroll-contain px-4 pb-[max(16px,env(safe-area-inset-bottom))] [scrollbar-gutter:stable]">
+      <div className="relative min-h-0 flex-1">
+      <div className="absolute inset-0 overflow-auto overscroll-contain px-4 pb-[max(16px,env(safe-area-inset-bottom))] [scrollbar-gutter:stable]">
         {!source ? <Reading note="Opening the page" />
           : source.kind === "pdf" ? <PdfPage file={source.file} page={page} quote={proof?.quote} zoom={zoomed ? ZOOM : 1} onMissed={() => setMissed(quoteKey)} />
           : source.kind === "text" ? <TextPage text={source.pages[page - 1] ?? ""} quote={proof?.quote} />
           : <Reading note={reading ? "Reading the tender" : "Upload the PDF again to see its pages here."} />}
-        {reading && <PixelBlocks />}
+      </div>
+        {reading && source?.kind === "pdf" && <ScanOverlay />}
       </div>
     </div>
   );
