@@ -18,6 +18,7 @@ import { evaluate } from "@/lib/rules/evaluation";
 import type { Sample } from "@/lib/sample-list";
 import { BusinessFactsSchema, type Extraction, type Judgements, JudgementsSchema, type Question, type Warning } from "@/lib/schema";
 import { Crosshair, Label, ThemeToggle } from "@/components/ui";
+import { AgentLog } from "./agent-log";
 import { ChatDrawer } from "./chat-drawer";
 import { PageChip, ProofContext, type Proof } from "./context";
 import { NextStep } from "./next-step";
@@ -56,7 +57,7 @@ export function RunView({ hash, sample }: { hash: string; sample?: Sample }) {
   return (
     <ProofContext.Provider value={context}>
       <header className="gutter sticky top-0 z-30 flex min-h-14 items-center justify-between gap-4 border-b bg-bg">
-        <div className="flex min-w-0 items-center gap-4"><Link href="/" className="tap inline-flex shrink-0 items-center font-display text-lg font-semibold tracking-tight">TenderLens</Link><span className="truncate text-sm text-ink-2">{sample?.title ?? run.meta?.title ?? "Reading your tender"}</span></div>
+        <div className="flex min-w-0 items-center gap-4"><Link href="/" className="tap inline-flex shrink-0 items-center font-display text-lg font-semibold tracking-tight">FirstBid</Link><span className="truncate text-sm text-ink-2">{sample?.title ?? run.meta?.title ?? "Reading your tender"}</span></div>
         <nav className="no-print flex shrink-0 items-center gap-4 text-sm" aria-label="Main">
           {!sample && <Link className="link tap hidden items-center sm:inline-flex" href="/facts">Your facts</Link>}
           {run.extraction && <button type="button" className="btn hidden lg:inline-flex" onClick={() => open("chat")}>Ask a question</button>}
@@ -69,7 +70,7 @@ export function RunView({ hash, sample }: { hash: string; sample?: Sample }) {
           <div className="gutter border-b py-3"><Timeline run={run} /></div>
           <div className="gutter grid grid-cols-[minmax(0,1fr)] gap-8 pb-10 pt-6">
             {run.phase === "error" && <ErrorCard message={run.error!.message} onRetry={run.error!.retryable ? run.retry : undefined} />}
-            {run.extraction ? <Results extraction={run.extraction} factsKey={factsKey} sample={sample} chat={layers.includes("chat")} onCloseChat={close} /> : reading && <Streaming run={run} />}
+            {run.extraction ? <Results extraction={run.extraction} factsKey={factsKey} sample={sample} chat={layers.includes("chat")} onCloseChat={close} /> : reading && <><AgentLog run={run} /><Streaming run={run} /></>}
           </div>
         </div>
         <ProofSheet open={layers.includes("document")} wide={wide} onClose={close}>

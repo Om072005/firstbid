@@ -11,10 +11,11 @@ import { GET as health } from "@/app/api/health/route";
 import { POST as recheck } from "@/app/api/recheck/route";
 import { GET as result } from "@/app/api/result/route";
 import { GET as uploadOptions, POST as upload } from "@/app/api/upload/route";
+import { splitReply } from "@/lib/chat-notes";
 import { readEvents, type StreamEvent } from "@/lib/client/api";
 import { SAMPLES } from "@/lib/sample-list";
 import { isRunning, lockRun } from "@/lib/store";
-import { pdf, reply, scripted } from "./fake-model";
+import { call, pdf, reply, scripted } from "./fake-model";
 import { HASH } from "./helpers";
 
 const mock = vi.hoisted(() => ({ model: undefined as unknown }));
@@ -23,7 +24,7 @@ vi.mock("@ai-sdk/google", () => ({ createGoogleGenerativeAI: () => () => mock.mo
 let folder: string;
 let caller = 0;
 
-beforeAll(async () => { folder = await mkdtemp(path.join(tmpdir(), "tenderlens-test-")); });
+beforeAll(async () => { folder = await mkdtemp(path.join(tmpdir(), "firstbid-test-")); });
 afterAll(() => rm(folder, { recursive: true, force: true }));
 beforeEach(() => {
   caller++;
@@ -144,6 +145,12 @@ describe("/api/chat", () => {
   test("streams the model's words", async () => {
     mock.model = scripted(["The bid asks for ₹5 crore (p.1)."]);
     expect(await (await chat(post({ hash: SAMPLES[0].hash, messages }))).text()).toBe("The bid asks for ₹5 crore (p.1).");
+  });
+  test("shows the tools the agent used before its answer", async () => {
+    mock.model = scripted([call("search_tender", { query: "Bidder Turnover" }, "a"), "₹5 crore [p. 1]."]);
+    const { notes, content } = splitReply(await (await chat(post({ hash: SAMPLES[0].hash, messages }))).text());
+    expect(notes).toEqual([expect.stringMatching(/^Searched for “Bidder Turnover”: pages? \d/)]);
+    expect(content).toBe("₹5 crore [p. 1].");
   });
   test("says so when every model fails", async () => {
     mock.model = scripted([""]);

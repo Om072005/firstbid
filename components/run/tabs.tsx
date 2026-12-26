@@ -5,6 +5,7 @@ import SpringCheck from "@/components/reactbits/SpringCheck";
 import { draftCoverLetter, findPlaceholders } from "@/lib/cover-letter";
 import { saveCalendar } from "@/lib/client/save-calendar";
 import type { BusinessFacts, ChecklistItem, Evaluation, Extraction, TraceStep } from "@/lib/schema";
+import { StepRow } from "./agent-log";
 import { PageChip } from "./context";
 
 const TABS = ["Checklist", "Deadlines", "Cover letter", "Agent trace"] as const;
@@ -109,16 +110,7 @@ function Trace({ steps, model }: { steps: TraceStep[]; model: string }) {
     <>
       <p className="text-ink-2">Every step behind this result, and who decided it. Read by {model}.</p>
       <ol className="mt-2 border-t">
-        {steps.map((step) => (
-          <li key={step.id} className="mono grid gap-1 border-b py-3">
-            <div className="flex flex-wrap justify-between gap-x-4">
-              <span><span className={step.decidedBy === "agent" ? "bg-ink px-1 text-bg" : "border px-1"}>{step.decidedBy}</span> {step.tool}</span>
-              <span className="text-ink-2">{step.status !== "ok" && `${step.status} · `}{step.ms < 1000 ? `${step.ms} ms` : `${(step.ms / 1000).toFixed(1)} s`}{step.tokens ? ` · ${step.tokens.toLocaleString("en-IN")} tokens` : ""}</span>
-            </div>
-            {step.why && <div>{step.why}</div>}
-            <div className="text-ink-2">{step.input} → {step.output}</div>
-          </li>
-        ))}
+        {steps.map((step) => <StepRow key={step.id} step={step} />)}
       </ol>
     </>
   );

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import type { Stage } from "@/lib/agent/pipeline";
+import type { StartedStep } from "@/lib/agent/trace";
 import { ExtractionSchema, type Extraction, type Requirement, type TenderMeta, type TraceStep, type Warning } from "@/lib/schema";
 import { readEvents, request, RequestError, startAnalysis, type ApiError, type StreamEvent } from "./api";
 import { loadPdf } from "./pdf-store";
@@ -14,6 +15,8 @@ export type RunState = {
   stages: Partial<Record<Stage, StageState>>;
   requirements: Requirement[];
   trace: TraceStep[];
+  /** The step under way. */
+  doing?: StartedStep;
   warnings: Warning[];
   meta?: TenderMeta;
   extraction?: Extraction;
@@ -32,13 +35,14 @@ function reduce(state: RunState, action: Action): RunState {
     case "step": return { ...state, phase: "running", live: true, stages: { ...state.stages, [action.stage]: { status: action.status, ms: action.ms, detail: action.detail } } };
     case "meta": return { ...state, meta: action.meta };
     case "requirement": return { ...state, requirements: [...state.requirements, action.requirement] };
-    case "tool": return { ...state, trace: [...state.trace, action.step] };
+    case "doing": return { ...state, doing: action.step };
+    case "tool": return { ...state, trace: [...state.trace, action.step], doing: undefined };
     case "warning": return { ...state, warnings: [...state.warnings, action.warning] };
     case "extraction": {
       const { extraction } = action;
-      return { ...state, phase: "ready", extraction, meta: extraction.meta, requirements: extraction.requirements, trace: extraction.trace, warnings: extraction.warnings };
+      return { ...state, phase: "ready", doing: undefined, extraction, meta: extraction.meta, requirements: extraction.requirements, trace: extraction.trace, warnings: extraction.warnings };
     }
-    case "error": return { ...state, phase: "error", error: action.error };
+    case "error": return { ...state, phase: "error", doing: undefined, error: action.error };
   }
 }
 

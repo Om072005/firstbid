@@ -27,7 +27,7 @@ export const reply = {
   ],
 };
 
-const call = (toolName: string, input: object, id: string) => ({ type: "tool-call" as const, toolCallId: id, toolName, input: JSON.stringify(input) });
+export const call = (toolName: string, input: object, id: string) => ({ type: "tool-call" as const, toolCallId: id, toolName, input: JSON.stringify(input) });
 const why = "Following 'Annexure-III' because the turnover rule points to it";
 const STEPS = [
   call("search_tender", { ruleId: "R01", query: "Annexure-III turnover", why }, "1"),
@@ -36,19 +36,26 @@ const STEPS = [
   call("update_rule", { ruleId: "R01", summary: "Average turnover of at least ₹30 lakh.", quote: "Minimum average annual turnover of the bidder (Figures in lacs) 30.00", page: 3, why, rule: { kind: "min_amount", field: "turnover", amount: "30.00", unit: "lakh", aggregate: "average", years: 3 } }, "4"),
 ];
 
-export function scripted(streams: string[]) {
+/** Each item is one streamed turn: some text, or a tool call. */
+export function scripted(streams: (string | ReturnType<typeof call>)[]) {
   let step = 0;
   let stream = 0;
   return new MockLanguageModelV4({
-    doStream: async () => ({
-      stream: simulateReadableStream({
-        chunks: [
-          { type: "stream-start", warnings: [] }, { type: "text-start", id: "t" },
-          ...(streams[Math.min(stream++, streams.length - 1)].match(/[\s\S]{1,200}/g) ?? []).map((delta) => ({ type: "text-delta" as const, id: "t", delta })),
-          { type: "text-end", id: "t" }, { type: "finish", finishReason: { unified: "stop", raw: "stop" }, usage },
-        ],
-      }),
-    }),
+    doStream: async () => {
+      const turn = streams[Math.min(stream++, streams.length - 1)];
+      const isText = typeof turn === "string";
+      return {
+        stream: simulateReadableStream({
+          chunks: [
+            { type: "stream-start", warnings: [] },
+            ...(isText
+              ? [{ type: "text-start" as const, id: "t" }, ...(turn.match(/[\s\S]{1,200}/g) ?? []).map((delta) => ({ type: "text-delta" as const, id: "t", delta })), { type: "text-end" as const, id: "t" }]
+              : [turn]),
+            { type: "finish", finishReason: isText ? { unified: "stop", raw: "stop" } : { unified: "tool-calls", raw: "tool" }, usage },
+          ],
+        }),
+      };
+    },
     doGenerate: async () => {
       const next = STEPS[step++];
       return next

@@ -2,12 +2,14 @@ import { isStepCount, streamText, tool } from "ai";
 import { z } from "zod";
 import { modelLadder, restModel } from "@/lib/agent/model";
 import { CHAT_SYSTEM } from "@/lib/agent/prompts";
+import { encodeNote, toolNote } from "@/lib/chat-notes";
 import { config } from "@/lib/config";
 import { draftCoverLetter } from "@/lib/cover-letter";
 import { AppError, errorResponse } from "@/lib/errors";
 import { EMPTY_FACTS } from "@/lib/facts";
 import { searchPages } from "@/lib/pdf/search";
 import { enforceLimit } from "@/lib/ratelimit";
+import { reportFacts } from "@/lib/report";
 import { readBody } from "@/lib/request";
 import { evaluate } from "@/lib/rules/evaluation";
 import { ChatRequestSchema } from "@/lib/schema";
@@ -43,15 +45,19 @@ export async function POST(request: Request) {
         execute: async ({ pages: wanted }) => wanted.filter((n) => pages[n - 1] !== undefined).map((n) => ({ page: n, text: pages[n - 1].slice(0, MAX_PAGE_CHARS) })),
       }),
       get_result: tool({
-        description: "The rules found in this tender, how the business does on each, and the verdict.",
+        description: "This seller's own answers, the rules found in the tender, how the seller does on each and why, and the verdict.",
         inputSchema: z.object({}),
         execute: async () => ({
           verdict: evaluation.verdict, score: evaluation.score, deadlines: evaluation.deadlines, checklist: evaluation.checklist,
-          rules: extraction.requirements.map((item) => ({
-            id: item.id, summary: item.summary, pages: item.pages,
-            exemptions: item.exemptions.map((exemption) => ({ who: exemption.who, pages: exemption.pages })),
-            result: evaluation.assessments.find((assessment) => assessment.requirementId === item.id)?.status,
-          })),
+          seller: reportFacts(facts),
+          rules: extraction.requirements.map((item) => {
+            const found = evaluation.assessments.find((assessment) => assessment.requirementId === item.id);
+            return {
+              id: item.id, summary: item.summary, pages: item.pages,
+              exemptions: item.exemptions.map((exemption) => ({ who: exemption.who, pages: exemption.pages })),
+              result: found?.status, reason: found?.reason,
+            };
+          }),
         }),
       }),
       draft_cover_letter: tool({
@@ -71,10 +77,15 @@ export async function POST(request: Request) {
           model: choice.model, instructions: CHAT_SYSTEM, temperature: 0, maxRetries: 1, abortSignal: AbortSignal.any([signal, stall.signal]),
           messages: recent(messages), maxOutputTokens: MAX_REPLY_TOKENS, tools, stopWhen: isStepCount(MAX_STEPS), onError: ({ error }) => { failed = error; },
         });
-        for await (const text of result.textStream) {
-          wrote = wrote || Boolean(text);
-          if (wrote) clearTimeout(timer);
-          yield text;
+        for await (const part of result.fullStream) {
+          if (part.type === "tool-result") {
+            const note = toolNote(part.toolName, part.input, part.output);
+            if (note && !wrote) yield encodeNote(note);
+          }
+          if (part.type !== "text-delta" || !part.text) continue;
+          wrote = true;
+          clearTimeout(timer);
+          yield part.text;
         }
         clearTimeout(timer);
         if (wrote || signal.aborted) return;

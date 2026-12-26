@@ -8,7 +8,7 @@ import { readReservation } from "./gem-fields";
 import { extractTender, findMissed } from "./extract";
 import { needsWording, writeQuestions } from "./plan-questions";
 import { resolveReferences } from "./resolve-references";
-import { createTracer } from "./trace";
+import { createTracer, type StartedStep } from "./trace";
 
 export const STAGES = ["validate", "inspect", "extract", "locate", "resolve", "assess", "plan"] as const;
 export type Stage = (typeof STAGES)[number];
@@ -17,6 +17,7 @@ export type RunEvent =
   | { type: "step"; stage: Stage; status: "running" | "done" | "failed"; ms?: number; detail?: string }
   | { type: "meta"; meta: TenderMeta }
   | { type: "requirement"; requirement: Requirement }
+  | { type: "doing"; step: StartedStep }
   | { type: "tool"; step: TraceStep }
   | { type: "warning"; warning: Warning };
 
@@ -27,7 +28,7 @@ export type PipelineResult = { extraction: Extraction; pageTexts: string[] };
 
 /** Stages 1 to 5: from PDF bytes to a cached extraction. Knows nothing about the business. */
 export async function runExtraction({ bytes, hash, emit = () => {}, now = new Date() }: Input): Promise<PipelineResult> {
-  const tracer = createTracer((step) => emit({ type: "tool", step }));
+  const tracer = createTracer((step) => emit({ type: "tool", step }), (step) => emit({ type: "doing", step }));
   const deadline = AbortSignal.timeout(config.runBudgetMs);
   const stage = <T>(name: Stage, action: () => Promise<T>, detail?: (value: T) => string) => timed(emit, name, action, detail);
 

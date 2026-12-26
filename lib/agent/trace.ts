@@ -1,5 +1,6 @@
 import type { TraceStep } from "@/lib/schema";
 
+export type StartedStep = Pick<TraceStep, "tool" | "decidedBy" | "why">;
 type Step = Omit<TraceStep, "id" | "ms" | "status"> & { status?: TraceStep["status"] };
 
 export type Tracer = {
@@ -9,10 +10,10 @@ export type Tracer = {
   run: <T>(step: Omit<Step, "output" | "tokens">, action: () => Promise<T>, describe: (value: T) => { output: string; tokens?: number; retried?: boolean }) => Promise<T>;
 };
 
-export function createTracer(onStep?: (step: TraceStep) => void, startAt = 0): Tracer {
+export function createTracer(onStep?: (step: TraceStep) => void, onStart?: (step: StartedStep) => void): Tracer {
   let steps: TraceStep[] = [];
   const add: Tracer["add"] = ({ status = "ok", ...step }) => {
-    const full: TraceStep = { ...step, status, id: `T${String(startAt + steps.length + 1).padStart(2, "0")}`, ms: Math.round(step.ms) };
+    const full: TraceStep = { ...step, status, id: `T${String(steps.length + 1).padStart(2, "0")}`, ms: Math.round(step.ms) };
     steps = [...steps, full];
     onStep?.(full);
   };
@@ -21,6 +22,7 @@ export function createTracer(onStep?: (step: TraceStep) => void, startAt = 0): T
     add,
     async run(step, action, describe) {
       const started = performance.now();
+      onStart?.({ tool: step.tool, decidedBy: step.decidedBy, why: step.why });
       try {
         const value = await action();
         const { output, tokens, retried } = describe(value);

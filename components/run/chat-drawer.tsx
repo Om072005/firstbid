@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { splitReply } from "@/lib/chat-notes";
 import { postJson } from "@/lib/client/api";
 import type { BusinessFacts } from "@/lib/schema";
 import ThoughtLine from "@/components/reactbits/ThoughtLine";
 import { PageChip } from "./context";
 
-type Message = { role: "user" | "assistant"; content: string };
+type Message = { role: "user" | "assistant"; content: string; notes?: string[] };
 const PROMPTS = ["What documents do I need?", "How much is the bid security, and am I exempt?", "Draft a cover letter"];
 const MAX_HISTORY = 20;
 
@@ -37,16 +38,16 @@ export function ChatDrawer({ hash, facts, lotId, onClose }: { hash: string; fact
   const send = async (content: string) => {
     if (!content.trim() || busy) return;
     const history: Message[] = [...messages, { role: "user", content: content.trim() }];
-    const reply = (text: string) => setMessages([...history, { role: "assistant", content: text }]);
+    const reply = (text: string) => setMessages([...history, { role: "assistant", ...splitReply(text) }]);
     reply("");
     setDraft("");
     setBusy(true);
     try {
-      const response = await postJson("/api/chat", { hash, facts, lotId, messages: history.slice(-MAX_HISTORY).filter((item) => item.content) });
+      const response = await postJson("/api/chat", { hash, facts, lotId, messages: history.slice(-MAX_HISTORY).filter((item) => item.content).map(({ role, content: said }) => ({ role, content: said })) });
       const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
       let text = "";
       for (let part = await reader.read(); !part.done; part = await reader.read()) reply((text += part.value));
-      if (!text) reply("I couldn't find an answer to that in this tender.");
+      if (!splitReply(text).content) reply("I couldn't find an answer to that in this tender.");
     } catch (error) {
       reply(error instanceof Error ? error.message : "Something went wrong. Try again.");
     } finally {
@@ -62,6 +63,9 @@ export function ChatDrawer({ hash, facts, lotId, onClose }: { hash: string; fact
           <div className="mt-4 flex flex-col items-start gap-2">{PROMPTS.map((prompt) => <button key={prompt} type="button" className="btn whitespace-normal py-2 text-left" onClick={() => void send(prompt)}>{prompt}</button>)}</div></>}
         {messages.map((message, i) => (
           <div key={i} className={`mb-4 whitespace-pre-wrap ${message.role === "user" ? "ml-10 border bg-surface p-3" : ""}`}>
+            {Boolean(message.notes?.length) && (
+              <ul className="mono mb-2 grid gap-1 border-b pb-2 text-sm text-ink-2">{message.notes!.map((note, step) => <li key={step} className="flex gap-2"><span aria-hidden>→</span>{note}</li>)}</ul>
+            )}
             {message.content ? <WithPages text={message.content} /> : <ThoughtLine label="Checking the tender" glyph="dot" collapsible={false} showTimer={false} fontSize={15} />}
           </div>
         ))}
