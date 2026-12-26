@@ -13,3 +13,7 @@ test("keeps the agent's steps apart from its answer, even half way through", () 
   expect(splitReply(stream)).toEqual({ notes: ["Read page 2", "Read page 3"], content: "₹3.5 lakh [p. 2].\nMicro firms are exempt." });
   expect(splitReply(encodeNote("Read page 2").slice(0, 6))).toEqual({ notes: [], content: "" });
 });
+
+test("drops tool names a model cites as if they were pages", () => {
+  expect(splitReply("It is ₹3.5 lakh [get_result]. You are exempt [p. 2, get_result].").content).toBe("It is ₹3.5 lakh. You are exempt [p. 2].");
+});

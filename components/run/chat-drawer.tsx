@@ -79,8 +79,8 @@ export function ChatDrawer({ hash, facts, lotId, onClose }: { hash: string; fact
   );
 }
 
-/** Plain text only; [p. 3] and [p. 3, 5] become page chips. */
+/** Plain text only; [p. 3], [p. 3, 5] and [p. 3, p. 5] become page chips. */
 function WithPages({ text }: { text: string }) {
-  return text.replace(/\*\*/g, "").split(/(\[pp?\.\s*\d+(?:\s*[,–-]\s*\d+)*\])/g).map((part, i) =>
+  return text.replace(/\*\*/g, "").split(/(\[pp?\.\s*\d+(?:\s*[,–-]\s*(?:pp?\.\s*)?\d+)*\])/g).map((part, i) =>
     i % 2 ? <span key={i}>{(part.match(/\d+/g) ?? []).map((page) => <PageChip key={page} page={Number(page)} label={`Page ${page}`} />)}</span> : part);
 }

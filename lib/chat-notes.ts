@@ -22,11 +22,14 @@ export function toolNote(tool: string, input: unknown, output: unknown): string 
 
 export const encodeNote = (note: string) => `${MARK}${note}\n`;
 
+/** Models sometimes cite a tool as if it were a page: "[get_result]" or "[p. 2, get_result]". */
+const withoutToolNames = (text: string) => text.replace(/[,;]?\s*\b(?:get_result|search_tender|read_pages|draft_cover_letter)\b/g, "").replace(/\s*\[\s*\]/g, "");
+
 /** Splits a reply, which may still be arriving, into the agent's steps and its answer. */
 export function splitReply(text: string): { notes: string[]; content: string } {
   const lines = text.split(/(?<=\n)/);
   return {
     notes: lines.filter((line) => line.startsWith(MARK) && line.endsWith("\n")).map((line) => line.slice(1).trim()),
-    content: lines.filter((line) => !line.startsWith(MARK)).join(""),
+    content: withoutToolNames(lines.filter((line) => !line.startsWith(MARK)).join("")),
   };
 }
