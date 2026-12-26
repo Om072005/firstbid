@@ -3,6 +3,7 @@
 import { useReducedMotion } from "framer-motion";
 import { useState } from "react";
 import { HeroGrid } from "@/components/hero-grid";
+import RubberSegment from "@/components/reactbits/RubberSegment";
 import TrueFocus from "@/components/reactbits/TrueFocus";
 
 /** Three clauses from the first sample tender, and what each one means for a small firm. */
@@ -11,6 +12,7 @@ const CLAUSES = [
   { page: 3, text: "If the bidder is a Micro or Small Enterprise … the bidder shall be exempted from the requirement of “Bidder Turnover” criteria", means: "Two pages later, it exempts micro and small firms." },
   { page: 6, text: "An office of the Service Provider must be located in the state of Consignee.", means: "And it wants an office in the buyer's state. So the agent asks you." },
 ];
+const PAGES = CLAUSES.map(({ page }) => ({ value: String(page), label: `p.${page}` }));
 const HOLD_SECONDS = 4;
 
 export function HeroPanel() {
@@ -31,11 +33,12 @@ export function HeroPanel() {
         </div>
       </div>
       <figcaption className="border-t border-on-panel/20 p-5 sm:px-10">
-        <p className="min-h-[3lh] text-lg font-medium leading-snug sm:min-h-[2lh] sm:text-xl">{CLAUSES[index].means}</p>
-        <div className="mt-3 flex items-center gap-1" role="group" aria-label="Clauses from a real tender">
-          {CLAUSES.map(({ page }, i) => (
-            <button key={page} type="button" aria-pressed={i === index} onClick={() => { setPicked(true); setIndex(i); }} className={`mono tap px-3 py-1.5 ${i === index ? "bg-on-panel text-panel" : "text-panel-2"}`}>p.{page}</button>
-          ))}
+        <p className="min-h-[3lh] text-balance text-lg font-medium leading-snug sm:min-h-[2lh] sm:text-xl">{CLAUSES[index].means}</p>
+        <div className="mt-3 flex items-center gap-1">
+          <RubberSegment
+            items={PAGES} value={PAGES[index].value} onChange={(_, i) => { setPicked(true); setIndex(i); }} aria-label="Pages of a real tender"
+            size="lg" radius={0} inset={3} trackColor="#1f1f1d" textColor="#edeDea" thumbColor="#edeDea" activeTextColor="#0a0a0a" className="font-mono"
+          />
           <span className="ml-auto text-right text-sm text-panel-2">From a real GeM bid</span>
         </div>
       </figcaption>

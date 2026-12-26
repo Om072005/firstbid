@@ -4,6 +4,23 @@ import { Crosshair, DISCLAIMER, Headline, Label, Stat, ThemeToggle } from "@/com
 import { SAMPLES } from "@/lib/sample-list";
 import { HeroPanel } from "@/components/hero-panel";
 import { RecentTenders } from "@/components/recent-tenders";
+import { TurnoverCheck } from "@/components/turnover-check";
+import { closingTime } from "@/lib/rules/deadlines";
+import type { Extraction } from "@/lib/schema";
+import type { TurnoverRule } from "@/lib/turnover-check";
+import mumbai from "@/public/samples/mumbai-staffing.json";
+
+/** The turnover rule from the tender in the hero, as the agent read it. */
+function heroRule(tender: Extraction): TurnoverRule | undefined {
+  const closing = closingTime(tender.meta);
+  for (const requirement of tender.requirements) {
+    const { rule } = requirement;
+    if (closing && rule.kind === "min_amount" && rule.field === "turnover" && rule.amountInr) {
+      return { hash: tender.fileHash, closing, requirement, needInr: rule.amountInr, years: rule.years };
+    }
+  }
+}
+const TRY_RULE = heroRule(mumbai as unknown as Extraction);
 
 const STEPS = [
   ["It reads", "Every rule, exemption and deadline in the PDF, following pointers like “as per Annexure-III” to the page that holds the figure."],
@@ -37,6 +54,7 @@ export default function Page() {
       </div>
 
       <RecentTenders />
+      {TRY_RULE && <TurnoverCheck rule={TRY_RULE} />}
 
       <section className="gutter grid grid-cols-3 gap-4 border-t py-6 sm:border-x" aria-label="At a glance">
         <Stat value="1 min" label="to a verdict" /><Stat value="≤ 5" label="questions at a time" /><Stat value="0 forms" label="no sign-up needed" />

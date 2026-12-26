@@ -57,7 +57,7 @@ const RUBBER = 0.55;
 const SIZES: Record<RubberSegmentSize, { height: number; font: number; pad: number; min: number }> = {
   sm: { height: 28, font: 12, pad: 10, min: 36 },
   md: { height: 40, font: 13, pad: 15, min: 44 },
-  lg: { height: 44, font: 14, pad: 18, min: 48 }
+  lg: { height: 48, font: 15, pad: 16, min: 48 }
 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -167,8 +167,10 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
 
   useEffect(() => {
     if (!drag.current && committed.current !== index) {
+      // Changed from outside, such as the panel turning its own page: slide there too.
+      const from = committed.current;
       committed.current = index;
-      jumpTo(index);
+      travel(from, index);
     }
   });
 

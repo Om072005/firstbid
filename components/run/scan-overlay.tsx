@@ -1,19 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useSyncExternalStore } from "react";
+import { useMedia } from "@/lib/client/use-media";
 
 const Scanner = dynamic(() => import("@/components/reactbits/Scanner"), { ssr: false });
 const ROOMY = "(min-width: 768px)";
-const subscribe = (notify: () => void) => {
-  const query = window.matchMedia(ROOMY);
-  query.addEventListener("change", notify);
-  return () => query.removeEventListener("change", notify);
-};
 
 /** A highlighter passing over the page while the agent reads it. Phones get a plain CSS band instead of WebGL. */
 export function ScanOverlay() {
-  const roomy = useSyncExternalStore(subscribe, () => window.matchMedia(ROOMY).matches, () => false);
+  const roomy = useMedia(ROOMY);
   return (
     <div aria-hidden data-scan className={`pointer-events-none absolute inset-0 overflow-hidden ${roomy ? "mix-blend-multiply" : ""}`}>
       {roomy
