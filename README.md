@@ -156,4 +156,4 @@ Next: Hindi and Marathi output, extra PDFs for corrigenda, and finding tenders a
 
 ## Licence
 
-[MIT](LICENSE). The adapted React Bits components keep their own licence, in `components/reactbits`. `docs/architecture.pdf` is the original plan, written under the working name TenderLens; where the two differ, this README is right.
+[MIT](LICENSE). The adapted React Bits components keep their own licence, in `components/reactbits`. The tender PDFs in `public/samples` are public documents of their issuing authorities and aren't covered by it. `docs/architecture.pdf` is the original plan, written under the working name TenderLens; where the two differ, this README is right.
