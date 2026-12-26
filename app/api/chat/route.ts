@@ -3,10 +3,12 @@ import { z } from "zod";
 import { modelLadder, restModel } from "@/lib/agent/model";
 import { CHAT_SYSTEM } from "@/lib/agent/prompts";
 import { encodeNote, toolNote } from "@/lib/chat-notes";
+import { asksForResult, CLAIM_CLOSING, CLAIM_NOTE, claimReply, newClaims } from "@/lib/claims";
 import { config } from "@/lib/config";
 import { draftCoverLetter } from "@/lib/cover-letter";
 import { AppError, errorResponse } from "@/lib/errors";
 import { EMPTY_FACTS } from "@/lib/facts";
+import { quoteChecker } from "@/lib/pdf/check-quotes";
 import { searchPages } from "@/lib/pdf/search";
 import { enforceLimit } from "@/lib/ratelimit";
 import { reportFacts } from "@/lib/report";
@@ -23,6 +25,7 @@ const MAX_HISTORY_CHARS = 12_000;
 /** A model that says nothing for this long is dropped for the next one. */
 const FIRST_WORD_MS = 25_000;
 const MAX_REPLY_TOKENS = 1500;
+const REPLY_HEADERS = { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" };
 
 export async function POST(request: Request) {
   try {
@@ -33,6 +36,9 @@ export async function POST(request: Request) {
     if (!tender) throw new AppError("not_found");
     const { extraction, pages } = tender;
     const evaluation = evaluate({ extraction, facts, lotId });
+    const claims = newClaims(messages.filter((message) => message.role === "user").map((message) => message.content), facts);
+    const instructions = claims.length ? `${CHAT_SYSTEM}\n\n${CLAIM_NOTE}` : CHAT_SYSTEM;
+    if (claims.length && asksForResult(messages.at(-1)!.content)) return new Response(claimReply(claims, facts, extraction.requirements), { headers: REPLY_HEADERS });
 
     const tools = {
       search_tender: tool({
@@ -72,10 +78,11 @@ export async function POST(request: Request) {
       for (const choice of modelLadder()) {
         let failed: unknown;
         let wrote = false;
+        const checked = quoteChecker(pages, extraction.meta.scannedPages);
         const stall = new AbortController();
         const timer = setTimeout(() => { stall.abort(); restModel(choice.id); }, FIRST_WORD_MS);
         const result = streamText({
-          model: choice.model, instructions: CHAT_SYSTEM, temperature: 0, maxRetries: 1, abortSignal: AbortSignal.any([signal, stall.signal]),
+          model: choice.model, instructions, temperature: 0, maxRetries: 1, abortSignal: AbortSignal.any([signal, stall.signal]),
           messages: recent(messages), maxOutputTokens: MAX_REPLY_TOKENS, tools, stopWhen: isStepCount(MAX_STEPS), onError: ({ error }) => { failed = error; },
         });
         for await (const part of result.fullStream) {
@@ -86,14 +93,16 @@ export async function POST(request: Request) {
           if (part.type !== "text-delta" || !part.text) continue;
           wrote = true;
           clearTimeout(timer);
-          yield part.text;
+          yield checked.push(part.text);
         }
         clearTimeout(timer);
+        if (wrote) yield checked.end();
+        if (wrote && claims.length) yield `\n\n${CLAIM_CLOSING}`;
         if (wrote || signal.aborted) return;
         console.warn("chat model failed", choice.id, failed instanceof Error ? failed.name : "empty reply");
       }
       yield "I can't answer right now. Try again in a minute.";
-    }, request.signal), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    }, request.signal), { headers: REPLY_HEADERS });
   } catch (error) {
     return errorResponse(error);
   }

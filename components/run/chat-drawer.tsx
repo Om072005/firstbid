@@ -1,17 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { type Claim, isSaved, newClaims } from "@/lib/claims";
 import { splitReply } from "@/lib/chat-notes";
 import { postJson } from "@/lib/client/api";
 import type { BusinessFacts } from "@/lib/schema";
 import ThoughtLine from "@/components/reactbits/ThoughtLine";
 import { PageChip } from "./context";
 
-type Message = { role: "user" | "assistant"; content: string; notes?: string[] };
+type Message = { role: "user" | "assistant"; content: string; notes?: string[]; claims?: Claim[] };
 const PROMPTS = ["What documents do I need?", "How much is the bid security, and am I exempt?", "Draft a cover letter"];
 const MAX_HISTORY = 20;
 
-export function ChatDrawer({ hash, facts, lotId, onClose }: { hash: string; facts: BusinessFacts; lotId?: string; onClose: () => void }) {
+type Props = { hash: string; facts: BusinessFacts; lotId?: string; headline: string; onAnswer: (field: string, value: unknown) => void; onClose: () => void };
+
+export function ChatDrawer({ hash, facts, lotId, headline, onAnswer, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -38,7 +41,8 @@ export function ChatDrawer({ hash, facts, lotId, onClose }: { hash: string; fact
   const send = async (content: string) => {
     if (!content.trim() || busy) return;
     const history: Message[] = [...messages, { role: "user", content: content.trim() }];
-    const reply = (text: string) => setMessages([...history, { role: "assistant", ...splitReply(text) }]);
+    const claims = newClaims(history.filter((item) => item.role === "user").map((item) => item.content), facts);
+    const reply = (text: string) => setMessages([...history, { role: "assistant", claims, ...splitReply(text) }]);
     reply("");
     setDraft("");
     setBusy(true);
@@ -67,6 +71,7 @@ export function ChatDrawer({ hash, facts, lotId, onClose }: { hash: string; fact
               <ul className="mono mb-2 grid gap-1 border-b pb-2 text-sm text-ink-2">{message.notes!.map((note, step) => <li key={step} className="flex gap-2"><span aria-hidden>→</span>{note}</li>)}</ul>
             )}
             {message.content ? <WithPages text={message.content} /> : <ThoughtLine label="Checking the tender" glyph="dot" collapsible={false} showTimer={false} fontSize={15} />}
+            {message.content && !(busy && i === messages.length - 1) && Boolean(message.claims?.length) && <ClaimOffers claims={message.claims!.filter((claim) => !isSaved(claim, facts))} headline={headline} onAnswer={onAnswer} />}
           </div>
         ))}
         <div ref={end} />
@@ -76,6 +81,16 @@ export function ChatDrawer({ hash, facts, lotId, onClose }: { hash: string; fact
         <button className="btn btn-primary" disabled={busy || !draft.trim()}>Ask</button>
       </form>
     </dialog>
+  );
+}
+
+/** What the seller said about themselves, one tap away from being checked by code. */
+function ClaimOffers({ claims, headline, onAnswer }: { claims: Claim[]; headline: string; onAnswer: Props["onAnswer"] }) {
+  if (!claims.length) return <p className="mt-3 border-l-2 border-ink pl-3 text-sm">Added to your answers. Checked again: {headline}</p>;
+  return (
+    <div className="mt-3 flex flex-col items-start gap-2">
+      {claims.flatMap(({ field, choices }) => choices.map(({ value, label }) => <button key={label} type="button" className="btn whitespace-normal py-2 text-left" onClick={() => onAnswer(field, value)}>Add “{label}” to your answers</button>))}
+    </div>
   );
 }
 
