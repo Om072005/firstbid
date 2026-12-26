@@ -23,6 +23,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Third-party components, kept close to their source.
     "components/reactbits/**",
+    // Video renders and their working files.
+    "brag-output*/**",
   ]),
 ]);
 
