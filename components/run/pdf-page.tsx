@@ -12,6 +12,8 @@ import { Corners } from "@/components/ui";
 type Props = { file: string; page: number; quote?: string; zoom: number; onMissed: () => void };
 type Box = { key: string; top: number; left: number; width: number; height: number };
 const PAD = 6;
+/** Height over width of an A4 page, so the paper is there before the print is. */
+const A4_RATIO = 1.41;
 const SMALL_PAGE_PX = 600;
 const RETRY_MS = 60;
 const MAX_TRIES = 60;
@@ -35,6 +37,7 @@ export default function PdfPage({ file, page, quote, zoom, onMissed }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [box, setBox] = useState<Box>();
+  const [isDrawn, setIsDrawn] = useState(false);
   const key = `${page}:${width}:${quote ?? ""}`;
 
   useEffect(() => {
@@ -71,9 +74,10 @@ export default function PdfPage({ file, page, quote, zoom, onMissed }: Props) {
 
   return (
     <div ref={frame} className="relative" style={{ width: `${zoom * 100}%` }}>
+      {!isDrawn && <div aria-hidden className="absolute inset-x-0 top-0 bg-white" style={{ height: width * A4_RATIO }} />}
       {width > 0 && (
-        <Document file={file} loading={<p className="mono p-6">Opening the PDF</p>} error={<p className="mono p-6">This page can&apos;t be shown here.</p>}>
-          <Page pageNumber={page} width={width} renderAnnotationLayer={false} loading={<div className="skeleton aspect-[1/1.41] w-full" />} className="dark:[&_canvas]:brightness-90" />
+        <Document file={file} loading={<p className="mono relative p-6 text-[#4a4a47]">Opening the PDF</p>} error={<p className="mono p-6">This page can&apos;t be shown here.</p>}>
+          <Page pageNumber={page} width={width} renderAnnotationLayer={false} onRenderSuccess={() => setIsDrawn(true)} loading={<div className="skeleton aspect-[1/1.41] w-full" />} className="dark:[&_canvas]:brightness-90" />
         </Document>
       )}
       {visible && (

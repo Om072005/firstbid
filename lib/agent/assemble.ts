@@ -77,7 +77,7 @@ export function isRealRule(raw: RawRequirement): boolean {
   return !/traders are excluded|purchase preference|to qualify as a class/i.test(raw.quote);
 }
 
-const ANNOUNCES_WORKS = /past experience of similar services required/i;
+const ANNOUNCES_WORKS = /past experience of similar services (?:is )?required/i;
 /** GeM prints "office required in the consignee's State: Yes" and "Name of states: Uttar Pradesh" as two fields of one rule. */
 const OFFICE_FIELD = /geographic(?:al)? presence/i;
 
@@ -91,7 +91,7 @@ export function mergeRequirements(requirements: Requirement[], pageTexts: string
   }
   const fields = readGemFields(pageTexts);
   // GeM's "Past Experience of Similar Services required: Yes" only announces the works rule printed further on.
-  const rules = merged.some((item) => item.rule.kind === "similar_works") ? merged.filter((item) => !(item.rule.kind === "freeform" && ANNOUNCES_WORKS.test(item.quote))) : merged;
+  const rules = merged.some((item) => item.rule.kind === "similar_works") ? merged.filter((item) => !(item.rule.kind === "freeform" && ANNOUNCES_WORKS.test(`${item.quote} ${item.summary}`))) : merged;
   const granted = (item: Requirement) => {
     const printed = applyGemFields(item.rule, item.exemptions, fields);
     return grantEmdWaiver(item.rule, isOem(item) ? printed : grantGemFields(item.rule, printed, fields), pageTexts);
