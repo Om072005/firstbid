@@ -7,6 +7,7 @@ import { loadPdf } from "@/lib/client/pdf-store";
 import { matchSpans } from "@/lib/pdf/match-spans";
 import { Corners, PixelBlocks } from "@/components/ui";
 import { useProof } from "./context";
+import { PageBoundary } from "./page-boundary";
 import { ScanOverlay } from "./scan-overlay";
 
 const PdfPage = dynamic(() => import("./pdf-page"), { ssr: false, loading: () => <Reading note="Opening the page" /> });
@@ -63,7 +64,7 @@ export function ProofPanel({ hash, sampleUrl, pageCount = 1, reading, onClose }:
       <div className="relative min-h-0 flex-1">
       <div className="absolute inset-0 overflow-auto overscroll-contain px-4 pb-[max(16px,env(safe-area-inset-bottom))] [scrollbar-gutter:stable]">
         {!source ? <Reading note="Opening the page" />
-          : source.kind === "pdf" ? <PdfPage file={source.file} page={page} quote={proof?.quote} zoom={zoomed ? ZOOM : 1} onMissed={() => setMissed(quoteKey)} />
+          : source.kind === "pdf" ? <PageBoundary key={source.file} fallback={<Reading note="This page can't be shown here." />}><PdfPage file={source.file} page={page} quote={proof?.quote} zoom={zoomed ? ZOOM : 1} onMissed={() => setMissed(quoteKey)} /></PageBoundary>
           : source.kind === "text" ? <TextPage text={source.pages[page - 1] ?? ""} quote={proof?.quote} />
           : <Reading note={reading ? "Reading the tender" : "Upload the PDF again to see its pages here."} />}
       </div>

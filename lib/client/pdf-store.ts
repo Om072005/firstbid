@@ -21,7 +21,9 @@ const done = <T>(request: IDBRequest<T>) =>
     request.onerror = () => reject(request.error);
   });
 
-export async function savePdf(hash: string, file: Blob): Promise<void> {
+/** A chosen file is only a link to the disk, and stops working when it is moved or changed. So keep a copy. */
+export async function savePdf(hash: string, chosen: Blob): Promise<void> {
+  const file = new Blob([await chosen.arrayBuffer()], { type: "application/pdf" });
   session.set(hash, file);
   try {
     const db = await open();
@@ -47,13 +49,15 @@ export async function deletePdf(hash: string): Promise<void> {
   }
 }
 
+const isReadable = (file: Blob) => file.slice(0, 1).arrayBuffer().then(({ byteLength }) => byteLength > 0, () => false);
+
 export async function loadPdf(hash: string): Promise<Blob | undefined> {
   if (session.has(hash)) return session.get(hash);
   try {
     const db = await open();
     const row = (await done(db.transaction(STORE).objectStore(STORE).get(hash))) as { file: Blob } | undefined;
     db.close();
-    return row?.file;
+    return row && (await isReadable(row.file)) ? row.file : undefined;
   } catch {
     return undefined;
   }
