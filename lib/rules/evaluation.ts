@@ -17,7 +17,7 @@ export function evaluate({ extraction, facts, lotId, judgements = {}, now = new 
   const closing = closingTime(meta) ?? now.toISOString();
 
   const assessments = requirements.map((item) => assessRequirement(item, facts, { hash: fileHash, meta, closing, judgements }));
-  const checklist = buildChecklist(requirements, assessments, facts, closing);
+  const checklist = buildChecklist(requirements, assessments, facts, closing, fileHash);
   const hasGaps = checklist.some((item) => item.state !== "have");
   const verdict = decideVerdict(requirements, assessments, hasGaps);
 

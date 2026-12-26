@@ -1,8 +1,9 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { waitUntil } from "@vercel/functions";
 import { config, MAX_DIRECT_BYTES, MAX_FILE_BYTES } from "@/lib/config";
 import { AppError, errorResponse } from "@/lib/errors";
 import { enforceLimit } from "@/lib/ratelimit";
-import { UPLOAD_PREFIX } from "@/lib/store";
+import { sweepUploads, UPLOAD_PREFIX } from "@/lib/store";
 
 const TOKEN_LIFETIME_MS = 10 * 60_000;
 
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
         };
       },
     });
+    waitUntil(sweepUploads());
     return Response.json(reply);
   } catch (error) {
     return errorResponse(error);

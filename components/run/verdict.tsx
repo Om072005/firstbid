@@ -7,7 +7,7 @@ import { PageChip } from "./context";
 
 export function VerdictBlock({ evaluation }: { evaluation: Evaluation }) {
   const { score } = evaluation;
-  const closing = evaluation.deadlines.find((item) => /clos|end|submission|last/i.test(item.label) && item.at) ?? evaluation.deadlines.find((item) => item.at);
+  const closing = evaluation.deadlines.find((item) => item.kind === "bid_closing" && item.at);
   return (
     <section aria-label="Verdict">
       <p className="mb-3 flex flex-wrap gap-x-3" aria-live="polite"><Label>Verdict</Label><span className="text-[13px] font-semibold">{VERDICT_WORDS[evaluation.verdict]}</span></p>

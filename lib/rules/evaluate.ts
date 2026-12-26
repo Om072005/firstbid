@@ -1,4 +1,4 @@
-import { booleanSource, customField, isUnknown, readBoolean } from "@/lib/facts";
+import { booleanSource, customField, findPaper, isUnknown, readBoolean } from "@/lib/facts";
 import type { BooleanField, BusinessFacts, Judgements, Requirement, Rule, Status, TenderMeta } from "@/lib/schema";
 import { lastFinancialYears } from "./fiscal-years";
 import { formatInr } from "./normalize-inr";
@@ -51,7 +51,7 @@ export function evaluateRule(requirement: Requirement, facts: BusinessFacts, ctx
     case "min_years_experience": return yearsOfExperience(rule.years, facts);
     case "boolean": return yesNo(rule.field, rule.expected, facts);
     case "one_of": return oneOf(rule, facts);
-    case "document": return documentHeld(rule, facts, ctx);
+    case "document": return documentHeld(rule, facts, ctx, requirement.id);
     case "freeform": return userDecides(requirement, facts, ctx);
   }
 }
@@ -222,8 +222,8 @@ function oneOf(rule: Of<"one_of">, facts: BusinessFacts): RuleResult {
   });
 }
 
-function documentHeld(rule: Of<"document">, facts: BusinessFacts, ctx: EvalContext): RuleResult {
-  const doc = facts.documents?.find((item) => item.type === rule.docType);
+function documentHeld(rule: Of<"document">, facts: BusinessFacts, ctx: EvalContext, ruleId: string): RuleResult {
+  const doc = findPaper(facts, rule.docType, ctx.hash, ruleId);
   if (!doc) return result({ status: "missing_info", reason: "Tick this on the checklist once you have it." });
   if (!doc.have) return result({ status: "not_met", reason: "You don't have this document yet.", fix: "Get it before bidding closes." });
   const closing = new Date(ctx.closing);

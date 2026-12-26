@@ -59,8 +59,9 @@ describe("inspectDocument", () => {
 });
 
 test("only this app's own uploads are fetched", () => {
+  vi.stubEnv("BLOB_READ_WRITE_TOKEN", "vercel_blob_rw_ABC123_secret");
   expect(isOwnUpload("https://abc123.private.blob.vercel-storage.com/uploads/x.pdf")).toBe(true);
-  for (const url of ["http://169.254.169.254/uploads/x", "https://evil.com/uploads/x.pdf", "https://abc.public.blob.vercel-storage.com.evil.com/uploads/x", "https://abc.public.blob.vercel-storage.com/extractions/x.json", "nope"]) {
+  for (const url of ["http://169.254.169.254/uploads/x", "https://evil.com/uploads/x.pdf", "https://abc.public.blob.vercel-storage.com.evil.com/uploads/x", "https://abc.public.blob.vercel-storage.com/extractions/x.json", "nope", "https://other9.private.blob.vercel-storage.com/uploads/x.pdf", "https://abc123.private.blob.vercel-storage.com:8443/uploads/x.pdf"]) {
     expect(isOwnUpload(url)).toBe(false);
   }
 });

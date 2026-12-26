@@ -4,8 +4,8 @@ import { daysUntil } from "./dates";
 export function computeDeadlines(meta: TenderMeta, now: Date): Deadline[] {
   return meta.dates
     .filter((date) => date.kind !== "published")
-    .map(({ label, at, raw, page }) => ({
-      label, at, raw, page,
+    .map(({ label, kind, at, raw, page }) => ({
+      label, kind, at, raw, page,
       daysLeft: at ? daysUntil(at, now) : undefined,
       closed: at ? new Date(at) < now : false,
     }))

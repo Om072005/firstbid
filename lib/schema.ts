@@ -246,12 +246,14 @@ export type Verdict = "eligible" | "eligible_with_gaps" | "not_eligible" | "cann
 export type ChecklistItem = {
   doc: string;
   type: DocType;
+  /** The fact that ticking this line answers. */
+  field: string;
   for: string[];
   state: "have" | "missing" | "unknown" | "expired" | "expires_before_bid";
   note?: string;
 };
 
-export type Deadline = { label: string; at?: string; raw: string; daysLeft?: number; closed: boolean; page?: number };
+export type Deadline = { label: string; kind: TenderMeta["dates"][number]["kind"]; at?: string; raw: string; daysLeft?: number; closed: boolean; page?: number };
 
 export type Evaluation = {
   lotId?: string;
@@ -280,8 +282,6 @@ export const RecheckRequestSchema = z.object({
   facts: BusinessFactsSchema,
   lotId: z.string().max(80).optional(),
   judgements: JudgementsSchema.optional(),
-  /** Sent only when the server's cache no longer has this tender. */
-  extraction: ExtractionSchema.optional(),
 });
 
 export const ChatRequestSchema = z.object({

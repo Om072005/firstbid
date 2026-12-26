@@ -4,6 +4,16 @@ import { type BooleanField, type BusinessFacts, type DocType } from "./schema";
 
 export const docField = (type: DocType) => `doc:${type}`;
 export const ruleKey = (hash: string, ruleId: string) => `${hash.slice(0, 8)}:${ruleId}`;
+const OWN_LINE: DocType[] = ["other", "undertaking", "quality_certificate"];
+/** These papers differ from rule to rule, so each is ticked on its own, per tender. */
+export const isOwnPaper = (type: DocType) => OWN_LINE.includes(type);
+export const paperField = (type: DocType, hash: string, ruleId: string) => (isOwnPaper(type) ? `custom:paper:${ruleKey(hash, ruleId)}` : docField(type));
+
+export function findPaper(facts: BusinessFacts, type: DocType, hash: string, ruleId: string): NonNullable<BusinessFacts["documents"]>[number] | undefined {
+  if (!isOwnPaper(type)) return facts.documents?.find((doc) => doc.type === type);
+  const have = facts.custom?.[paperField(type, hash, ruleId)];
+  return have === undefined ? undefined : { type, have };
+}
 export const customField = (hash: string, ruleId: string) => `custom:${ruleKey(hash, ruleId)}`;
 
 export const EMPTY_FACTS: BusinessFacts = { answeredAt: {} };
@@ -40,7 +50,11 @@ type AnswerValue = unknown;
 export function applyAnswer(facts: BusinessFacts, field: string, value: AnswerValue, now = new Date()): BusinessFacts {
   const cleared = clearFact(facts, field);
   const answeredAt = { ...cleared.answeredAt, [field]: now.toISOString() };
-  if (value === undefined) return { ...cleared, answeredAt, unknown: [...(cleared.unknown ?? []), field] };
+  if (value === undefined) {
+    // Not knowing one more year's turnover must not wipe the years already entered.
+    const kept = field === "turnover" && facts.turnover ? { turnover: facts.turnover } : {};
+    return { ...cleared, ...kept, answeredAt, unknown: [...(cleared.unknown ?? []), field] };
+  }
 
   const base = { ...cleared, answeredAt };
   if (field.startsWith("custom:")) return { ...base, custom: { ...base.custom, [field]: value as boolean } };

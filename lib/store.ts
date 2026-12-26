@@ -1,8 +1,9 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { del, get, put } from "@vercel/blob";
-import { config } from "./config";
+import { del, get, list, put } from "@vercel/blob";
+import { config, MAX_FILE_BYTES } from "./config";
+import { AppError } from "./errors";
 import { ExtractionSchema, type Extraction } from "./schema";
 
 /**
@@ -11,7 +12,9 @@ import { ExtractionSchema, type Extraction } from "./schema";
  */
 
 const LOCK_MS = 3 * 60_000;
-const BLOB_HOST = /^[a-z0-9]+\.(public|private)\.blob\.vercel-storage\.com$/;
+const STALE_UPLOAD_MS = 60 * 60_000;
+/** The store id is the fourth part of the token: vercel_blob_rw_<id>_<secret>. */
+const storeId = () => process.env.BLOB_READ_WRITE_TOKEN?.split("_")[3]?.toLowerCase();
 export const UPLOAD_PREFIX = "uploads/";
 
 const access = (): "public" | "private" => (process.env.BLOB_ACCESS === "public" ? "public" : "private");
@@ -72,14 +75,31 @@ export const unlockRun = (hash: string) => writeJson(`runs/${name(hash)}.lock`, 
 export function isOwnUpload(url: string): boolean {
   try {
     const parsed = new URL(url);
-    return parsed.protocol === "https:" && BLOB_HOST.test(parsed.hostname) && parsed.pathname.startsWith(`/${UPLOAD_PREFIX}`);
+    const id = storeId();
+    const hosts = ["public", "private"].map((kind) => `${id}.${kind}.blob.vercel-storage.com`);
+    return Boolean(id) && parsed.protocol === "https:" && hosts.includes(parsed.host) && parsed.pathname.startsWith(`/${UPLOAD_PREFIX}`);
   } catch {
     return false;
   }
 }
 
+/** Uploads whose run never started have nobody to delete them, so each new upload clears the old ones. */
+export async function sweepUploads(now = Date.now()): Promise<void> {
+  try {
+    const { blobs } = await list({ prefix: UPLOAD_PREFIX, limit: 200 });
+    const stale = blobs.filter((blob) => now - blob.uploadedAt.getTime() > STALE_UPLOAD_MS).map((blob) => blob.url);
+    if (stale.length) await del(stale);
+  } catch (error) {
+    console.warn("upload sweep failed", (error as Error).name);
+  }
+}
+
 export async function readUpload(url: string): Promise<Uint8Array | undefined> {
   const blob = await get(url, { access: access(), useCache: false });
+  if (blob?.blob.size && blob.blob.size > MAX_FILE_BYTES) {
+    await blob.stream?.cancel();
+    throw new AppError("too_large");
+  }
   return blob?.stream ? new Uint8Array(await new Response(blob.stream).arrayBuffer()) : undefined;
 }
 

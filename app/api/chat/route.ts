@@ -17,6 +17,8 @@ export const maxDuration = 60;
 const MAX_BODY = 200_000;
 const MAX_STEPS = 6;
 const MAX_PAGE_CHARS = 6000;
+const MAX_HISTORY_CHARS = 12_000;
+const MAX_REPLY_TOKENS = 1500;
 
 export async function POST(request: Request) {
   try {
@@ -63,7 +65,7 @@ export async function POST(request: Request) {
         let wrote = false;
         const result = streamText({
           model: choice.model, instructions: CHAT_SYSTEM, temperature: 0, maxRetries: 1, abortSignal: signal,
-          messages, tools, stopWhen: isStepCount(MAX_STEPS), onError: ({ error }) => { failed = error; },
+          messages: recent(messages), maxOutputTokens: MAX_REPLY_TOKENS, tools, stopWhen: isStepCount(MAX_STEPS), onError: ({ error }) => { failed = error; },
         });
         for await (const text of result.textStream) {
           wrote = wrote || Boolean(text);
@@ -77,6 +79,16 @@ export async function POST(request: Request) {
   } catch (error) {
     return errorResponse(error);
   }
+}
+
+type Message = { role: "user" | "assistant"; content: string };
+
+/** The latest messages that fit, starting from one of the user's. */
+function recent(messages: Message[]): Message[] {
+  let left = MAX_HISTORY_CHARS;
+  const start = messages.findLastIndex((message) => (left -= message.content.length) < 0) + 1;
+  const kept = messages.slice(start);
+  return kept.slice(Math.max(0, kept.findIndex((message) => message.role === "user")));
 }
 
 function answer(produce: (signal: AbortSignal) => AsyncGenerator<string>, signal: AbortSignal): ReadableStream<Uint8Array> {

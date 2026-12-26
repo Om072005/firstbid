@@ -94,7 +94,7 @@ Every variable is explained in [`.env.example`](.env.example).
 - Attachments the tender only links to, such as a buyer's ATC file, aren't read. The app lists them.
 - Scanned pages are read from their image, so their quotes can't be checked against text.
 - Joint ventures are only checked against a ban.
-- The rate limiter is per server instance.
+- The rate limiter is per server instance, so it slows abuse but doesn't cap spending. Set a hard quota on the Gemini key before sharing the link.
 - Not legal advice. Confirm with the tender document, its corrigenda and the issuing authority.
 
 Next: Hindi and Marathi output, extra PDFs for corrigenda, and finding tenders across portals.

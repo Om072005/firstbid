@@ -1,3 +1,4 @@
+import { findPaper, isOwnPaper, paperField } from "@/lib/facts";
 import type { Assessment, BusinessFacts, ChecklistItem, DocType, Requirement } from "@/lib/schema";
 
 export const DOC_LABELS: Record<DocType, string> = {
@@ -41,9 +42,9 @@ function proofFor(requirement: Requirement): DocType | undefined {
   }
 }
 
-export function buildChecklist(requirements: Requirement[], assessments: Assessment[], facts: BusinessFacts, closing: string): ChecklistItem[] {
+export function buildChecklist(requirements: Requirement[], assessments: Assessment[], facts: BusinessFacts, closing: string, hash: string): ChecklistItem[] {
   const byId = new Map(assessments.map((item) => [item.requirementId, item]));
-  const wanted = new Map<string, { type: DocType; doc: string; for: string[] }>();
+  const wanted = new Map<string, { type: DocType; field: string; doc: string; for: string[] }>();
 
   for (const requirement of requirements) {
     if (requirement.citation === "unverified") continue;
@@ -54,20 +55,20 @@ export function buildChecklist(requirements: Requirement[], assessments: Assessm
       : proofFor(requirement);
     if (!type) continue;
     // "Other" and undertakings differ from rule to rule, so each keeps its own line.
-    const separate = type === "other" || type === "undertaking" || type === "quality_certificate";
+    const separate = isOwnPaper(type);
     const key = separate ? `${type}:${requirement.id}` : type;
     const existing = wanted.get(key);
     wanted.set(key, {
       type,
+      field: paperField(type, hash, requirement.id),
       doc: separate ? `${DOC_LABELS[type]}: ${requirement.summary}` : DOC_LABELS[type],
       for: [...(existing?.for ?? []), requirement.id],
     });
   }
-  return [...wanted.values()].map((item) => ({ ...item, ...documentState(item.type, facts, closing) }));
+  return [...wanted.values()].map((item) => ({ ...item, ...documentState(findPaper(facts, item.type, hash, item.for[0]), closing) }));
 }
 
-function documentState(type: DocType, facts: BusinessFacts, closing: string): Pick<ChecklistItem, "state" | "note"> {
-  const doc = facts.documents?.find((item) => item.type === type);
+function documentState(doc: ReturnType<typeof findPaper>, closing: string): Pick<ChecklistItem, "state" | "note"> {
   if (!doc) return { state: "unknown" };
   if (!doc.have) return { state: "missing" };
   if (doc.validUntil && new Date(doc.validUntil) < new Date()) return { state: "expired", note: `Expired on ${doc.validUntil}` };

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { MockLanguageModelV4 } from "ai/test";
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST as analyze } from "@/app/api/analyze/route";
@@ -31,7 +32,7 @@ beforeEach(() => {
   for (const level of ["info", "warn", "error"] as const) vi.spyOn(console, level).mockImplementation(() => {});
 });
 
-const headers = () => ({ "x-real-ip": `10.0.0.${caller}` });
+const headers = () => ({ "x-real-ip": `10.0.0.${caller}`, "content-type": "application/json" });
 const post = (body: unknown) => new Request("http://x.test", { method: "POST", headers: headers(), body: typeof body === "string" ? body : JSON.stringify(body) });
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const send = (bytes: Uint8Array, hash = sha(bytes)) =>
@@ -109,8 +110,32 @@ describe("/api/recheck", () => {
   test("refuses junk, oversized bodies and unknown tenders", async () => {
     expect(await code(await recheck(post("{")))).toEqual([400, "bad_request"]);
     expect(await code(await recheck(post({ hash: "x" })))).toEqual([400, "bad_request"]);
-    expect(await code(await recheck(post("x".repeat(1_500_001))))).toEqual([400, "bad_request"]);
+    expect(await code(await recheck(post("x".repeat(200_001))))).toEqual([400, "bad_request"]);
     expect(await code(await recheck(post({ hash: HASH, facts })))).toEqual([404, "not_found"]);
+  });
+});
+
+describe("model spending", () => {
+  const work = (title: string) => ({ title, client: "", valueInr: 1, completedOn: "2024-01-01", clientType: "govt" });
+  const facts = { answeredAt: {}, pastWorks: [work("Housekeeping staff")] };
+  const judged = { content: [{ type: "text", text: JSON.stringify({ works: [{ index: 0, similar: true, confidence: 2, reason: "Same work." }] }) }], finishReason: { unified: "stop", raw: "stop" }, usage: { inputTokens: {}, outputTokens: {} }, warnings: [] };
+
+  test("judging similar work is limited, and free once judged", async () => {
+    vi.stubEnv("RATE_LIMIT_RECHECK_PER_HOUR", "1");
+    const doGenerate = vi.fn().mockResolvedValue(judged);
+    mock.model = new MockLanguageModelV4({ doGenerate });
+    const { judgements } = (await (await recheck(post({ hash: SAMPLES[0].hash, facts }))).json()) as { judgements: object };
+    expect(Object.values(judgements)).toEqual([{ similar: true, confidence: 1, reason: "Same work." }]);
+    expect((await recheck(post({ hash: SAMPLES[0].hash, facts, judgements }))).status).toBe(200);
+    expect(doGenerate).toHaveBeenCalledTimes(1);
+    expect(await code(await recheck(post({ hash: SAMPLES[0].hash, facts })))).toEqual([429, "rate_limited"]);
+  });
+  test("a tender the caller made up never reaches the model", async () => {
+    expect(await code(await recheck(post({ hash: HASH, facts, extraction: { fileHash: HASH } })))).toEqual([404, "not_found"]);
+  });
+  test("other websites can't post as plain text", async () => {
+    const sneaky = new Request("http://x.test", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ hash: SAMPLES[0].hash, messages: [{ role: "user", content: "hi" }] }) });
+    expect(await code(await chat(sneaky))).toEqual([400, "bad_request"]);
   });
 });
 

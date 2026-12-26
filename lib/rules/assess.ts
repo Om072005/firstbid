@@ -13,43 +13,44 @@ export function assessRequirement(requirement: Requirement, facts: BusinessFacts
 
   const checks = requirement.exemptions.map((exemption, index) => ({ exemption, index, ...qualifiesFor(exemption, facts) }));
 
-  for (const { exemption, index, qualifies } of checks) {
-    if (qualifies !== "yes") continue;
-    if (exemption.effect === "waived") {
-      return {
-        ...common, status: "met_by_exemption", decidedBy: "code", confidence: 1, needs: [], exemptionIndex: index,
-        reason: `This tender exempts you as ${HOLDER[exemption.who]}.`,
-        ...(base.status === "not_met" ? { evidence: `Without the exemption: ${base.reason}` } : {}),
-      };
-    }
-    if (!exemption.relaxedTo) continue;
-    const relaxed = evaluateRule(requirement, facts, ctx, exemption.relaxedTo);
-    if (relaxed.status === "met") {
-      return { ...common, ...relaxed, status: "met_by_exemption", exemptionIndex: index, reason: `Relaxed for you as ${HOLDER[exemption.who]}. ${relaxed.reason}` };
-    }
-    return { ...common, ...relaxed };
+  const granted = checks.filter(({ qualifies }) => qualifies === "yes");
+  const waiver = granted.find(({ exemption }) => exemption.effect === "waived");
+  if (waiver) {
+    return {
+      ...common, status: "met_by_exemption", decidedBy: "code", confidence: 1, needs: [], exemptionIndex: waiver.index,
+      reason: `This tender exempts you as ${HOLDER[waiver.exemption.who]}.`,
+      ...(base.status === "not_met" ? { evidence: `Without the exemption: ${base.reason}` } : {}),
+    };
+  }
+  const relaxed = granted.flatMap(({ exemption, index }) =>
+    exemption.relaxedTo ? [{ exemption, index, result: evaluateRule(requirement, facts, ctx, exemption.relaxedTo) }] : []);
+  const passed = relaxed.find(({ result }) => result.status === "met");
+  if (passed) {
+    return { ...common, ...passed.result, status: "met_by_exemption", exemptionIndex: passed.index, reason: `Relaxed for you as ${HOLDER[passed.exemption.who]}. ${passed.result.reason}` };
   }
 
+  // A relaxed figure the user still misses decides nothing while another exemption is open.
+  const best = relaxed.find(({ result }) => result.status !== "not_met")?.result ?? relaxed[0]?.result ?? base;
   const open = checks.filter(({ qualifies }) => qualifies === "unknown");
   const exemptionNeeds = unique(open.flatMap(({ needs }) => needs));
   if (exemptionNeeds.length) {
     return {
-      ...common, ...base, needs: exemptionNeeds, exemptionPending: true, exemptionIndex: open[0].index,
-      reason: base.status === "missing_info" ? `You may not need this: the tender exempts ${HOLDER[open[0].exemption.who]}.` : base.reason,
+      ...common, ...best, needs: exemptionNeeds, exemptionPending: true, exemptionIndex: open[0].index,
+      reason: best.status === "missing_info" ? `You may not need this: the tender exempts ${HOLDER[open[0].exemption.who]}.` : best.reason,
     };
   }
-  return { ...common, ...base };
+  return { ...common, ...best };
 }
 
-/** Two different numbers for one rule: safe when the stricter is met, a blocker only when the looser fails. */
+/** Two different numbers for one rule: decided only when both agree. */
 function withConflict(requirement: Requirement, facts: BusinessFacts, ctx: EvalContext): RuleResult {
-  const strict = evaluateRule(requirement, facts, ctx);
-  if (!requirement.conflict || strict.status !== "not_met") return strict;
-  const loose = evaluateRule(requirement, facts, ctx, requirement.conflict.rule);
-  if (loose.status === "not_met") return strict;
+  const main = evaluateRule(requirement, facts, ctx);
+  if (!requirement.conflict || (main.status !== "met" && main.status !== "not_met")) return main;
+  const other = evaluateRule(requirement, facts, ctx, requirement.conflict.rule);
+  if (other.status === main.status) return main;
   return {
-    ...strict, status: "unclear", confidence: 0.5,
-    reason: `The tender states this rule twice with different numbers. ${strict.reason}`,
+    ...main, status: "unclear", confidence: 0.5,
+    reason: `The tender states this rule twice with different numbers. ${main.status === "not_met" ? main.reason : other.reason}`,
     fix: "Ask the buyer which figure applies.",
   };
 }

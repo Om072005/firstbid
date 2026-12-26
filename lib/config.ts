@@ -19,6 +19,7 @@ export const config = {
   get hasModel() { return Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.LOCAL_MODEL_URL); },
   get analyzePerHour() { return int("RATE_LIMIT_ANALYZE_PER_HOUR", 5); },
   get chatPerHour() { return int("RATE_LIMIT_CHAT_PER_HOUR", 30); },
+  get recheckPerHour() { return int("RATE_LIMIT_RECHECK_PER_HOUR", 20); },
   get modelTimeoutMs() { return int("MODEL_TIMEOUT_MS", 60_000); },
   /** Ends a run as partial before the platform kills the function. */
   get runBudgetMs() { return int("RUN_BUDGET_MS", 240_000); },

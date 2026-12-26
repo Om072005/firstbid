@@ -25,7 +25,7 @@ Choose one kind:
 - document: a paper the bidder must upload. Bid security (EMD) is a document with docType emd_proof and category emd.
 - freeform: any other bidder condition, such as an office in a given state.
 
-Amounts: copy the number exactly as printed into amount, and set unit from the text or table heading (rupees, thousand, lakh, crore). For a share of the estimated cost use pctOfEstimate instead.
+Amounts: copy the number exactly as printed into amount, and set unit from the text or table heading (rupees, thousand, lakh, crore). For a share of the estimated cost use pctOfEstimate instead. Do the same for the estimated value (estimatedValue, estimatedValueUnit) and bid security (emd, emdUnit).
 
 Exemptions: when the tender itself waives or relaxes a rule for micro and small enterprises (who: mse) or startups (who: startup), attach it to every rule it covers, with its own quote. A field such as "Startup Exemption: No" means there is no startup exemption. "Experience Criteria" covers both years of experience and past similar work. If some suppliers are shut out ("traders are excluded"), list them in excludedRoles. A purchase preference is not an exemption.
 

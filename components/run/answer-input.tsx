@@ -59,14 +59,15 @@ function Money({ question, onAnswer }: Props) {
 function Turnover({ question, facts, onAnswer }: Props) {
   const years = question.years ?? [];
   const known = new Map(facts.turnover?.map((year) => [year.fy, year]));
-  const [unit, setUnit] = useState<Unit>("lakh");
   const [rows, setRows] = useState(() => years.map((fy) => {
     const old = known.get(fy);
-    return { fy, value: old && !old.notStarted ? String(old.amountInr / UNITS.lakh) : "", notStarted: old?.notStarted ?? false };
+    return { fy, value: old && !old.notStarted ? String(old.amountInr / UNITS.lakh) : "", notStarted: old?.notStarted ?? false, unit: "lakh" as Unit };
   }));
   const [audited, setAudited] = useState(true);
   const update = (fy: string, change: Partial<(typeof rows)[number]>) => setRows(rows.map((row) => (row.fy === fy ? { ...row, ...change } : row)));
-  const parsed = rows.map((row) => ({ fy: row.fy, amountInr: row.notStarted ? 0 : toRupees(row.value, unit), audited, ...(row.notStarted ? { notStarted: true } : {}) }));
+  // Each year keeps its own unit, so changing one never rescales a figure already entered. Empty rows follow along.
+  const setUnit = (fy: string, unit: Unit) => setRows(rows.map((row) => (row.fy === fy || row.value === "" ? { ...row, unit } : row)));
+  const parsed = rows.map((row) => ({ fy: row.fy, amountInr: row.notStarted ? 0 : toRupees(row.value, row.unit), audited, ...(row.notStarted ? { notStarted: true } : {}) }));
   const complete = parsed.every((row) => row.amountInr !== undefined && row.amountInr >= 0);
   return (
     <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); if (complete) onAnswer(parsed); }}>
@@ -74,12 +75,11 @@ function Turnover({ question, facts, onAnswer }: Props) {
         <div key={row.fy} className="flex flex-wrap items-center gap-2">
           <span className="mono w-16">{row.fy}</span>
           <input className="field w-28" inputMode="decimal" value={row.value} disabled={row.notStarted} onChange={(event) => update(row.fy, { value: event.target.value })} aria-label={`Turnover in ${row.fy}`} />
-          <span className="w-10 text-[13px] text-ink-2">{unit}</span>
+          <UnitPicker unit={row.unit} onChange={(unit) => setUnit(row.fy, unit)} label={`Unit for ${row.fy}`} />
           <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={row.notStarted} onChange={(event) => update(row.fy, { notStarted: event.target.checked })} />Hadn&apos;t started</label>
         </div>
       ))}
       <div className="mt-1 flex flex-wrap items-center gap-3">
-        <UnitPicker unit={unit} onChange={setUnit} label="Unit for all years" />
         <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={audited} onChange={(event) => setAudited(event.target.checked)} />Audited figures</label>
         <button className="btn btn-primary" disabled={!complete}>Save</button>
       </div>
@@ -96,10 +96,12 @@ function Works({ facts, onAnswer }: Props) {
   const [unit, setUnit] = useState<Unit>("lakh");
   const valueInr = toRupees(draft.value, unit);
   const ready = draft.title.trim() !== "" && valueInr !== undefined && valueInr >= 0 && draft.completedOn !== "";
+  const started = [draft.title, draft.client, draft.value, draft.completedOn].some((text) => text.trim() !== "");
+  const unfinished = started && !ready;
   const current: Work[] = ready ? [...works, { title: draft.title.trim(), client: draft.client.trim(), valueInr, completedOn: draft.completedOn, clientType: draft.clientType }] : works;
   const set = (change: Partial<typeof BLANK>) => setDraft({ ...draft, ...change });
   return (
-    <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); onAnswer(current); }}>
+    <form className="grid gap-2" onSubmit={(event) => { event.preventDefault(); if (!unfinished) onAnswer(current); }}>
       {works.map((work, i) => (
         <div key={i} className="flex items-center justify-between gap-2 border-b py-1 text-[13px]">
           <span>{work.title}, {formatInr(work.valueInr)}, {work.completedOn}</span>
@@ -117,7 +119,7 @@ function Works({ facts, onAnswer }: Props) {
         <input className="field" type="date" aria-label="Completed on" value={draft.completedOn} onChange={(event) => set({ completedOn: event.target.value })} />
       </div>
       <div className="flex flex-wrap gap-2">
-        <button className="btn btn-primary">{current.length ? `Save ${current.length} work${current.length > 1 ? "s" : ""}` : "I have none"}</button>
+        <button className="btn btn-primary" disabled={unfinished}>{unfinished ? "Add the title, value and date" : current.length ? `Save ${current.length} work${current.length > 1 ? "s" : ""}` : "I have none"}</button>
         <button type="button" className="btn" disabled={!ready} onClick={() => { setWorks(current); setDraft(BLANK); }}>Add another</button>
       </div>
     </form>

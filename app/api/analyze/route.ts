@@ -5,12 +5,14 @@ import { runExtraction, type RunEvent } from "@/lib/agent/pipeline";
 import { config, MAX_FILE_BYTES } from "@/lib/config";
 import { AppError, errorBody, errorResponse, toAppError } from "@/lib/errors";
 import { enforceLimit } from "@/lib/ratelimit";
+import { readBody } from "@/lib/request";
 import { HashSchema, type Extraction } from "@/lib/schema";
 import { deleteUpload, isOwnUpload, isRunning, lockRun, readUpload, saveExtraction, savePages, unlockRun } from "@/lib/store";
 import { getExtraction } from "@/lib/tender";
 
 export const maxDuration = 300;
 const HEARTBEAT_MS = 10_000;
+const MAX_JSON_CHARS = 2000;
 
 const BodySchema = z.object({ hash: HashSchema, blobUrl: z.string().url().max(1000) });
 
@@ -54,9 +56,9 @@ async function readSource(request: Request): Promise<{ hash: string; blobUrl?: s
     if (bytes.byteLength > MAX_FILE_BYTES) throw new AppError("too_large");
     return { hash: hash.data, bytes };
   }
-  const body = BodySchema.safeParse(await request.json().catch(() => undefined));
-  if (!body.success || !config.hasBlob || !isOwnUpload(body.data.blobUrl)) throw new AppError("bad_request");
-  return body.data;
+  const body = await readBody(request, BodySchema, MAX_JSON_CHARS);
+  if (!config.hasBlob || !isOwnUpload(body.blobUrl)) throw new AppError("bad_request");
+  return body;
 }
 
 async function analyze(bytes: Uint8Array, hash: string, blobUrl: string | undefined, send: (event: AnalyzeEvent) => void) {

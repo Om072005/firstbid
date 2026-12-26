@@ -49,9 +49,9 @@ test("answers survive a browser that refuses storage", () => {
 
 test("the calendar file has a reminder, escaped text and short lines", () => {
   const text = buildCalendar(`Supply, install; ${"निविदा ".repeat(20)}`, HASH, [
-    { label: "Closing", kind: "bid_closing", at: "2026-03-02T17:00:00+05:30", raw: "", passed: false, page: 1 },
-    { label: "No date", kind: "other", raw: "soon", passed: false, page: 1 },
-  ] as Parameters<typeof buildCalendar>[2], NOW);
+    { label: "Closing", kind: "bid_closing", at: "2026-03-02T17:00:00+05:30", raw: "", closed: false, page: 1 },
+    { label: "No date", kind: "other", raw: "soon", closed: false, page: 1 },
+  ], NOW);
   expect(text.match(/BEGIN:VEVENT/g)).toHaveLength(1);
   expect(text).toContain("DTSTART:20260302T113000Z");
   expect(text).toContain("Supply\\, install\\;");

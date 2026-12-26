@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { draftCoverLetter, findPlaceholders } from "@/lib/cover-letter";
-import { docField } from "@/lib/facts";
 import { buildCalendar } from "@/lib/ics";
 import type { BusinessFacts, ChecklistItem, Evaluation, Extraction, TraceStep } from "@/lib/schema";
 import { PageChip } from "./context";
@@ -46,9 +45,9 @@ function Checklist({ evaluation, onAnswer }: Props) {
         {checklist.map((item) => {
           const have = item.state === "have";
           return (
-            <li key={item.doc} className="border-b">
+            <li key={item.field} className="border-b">
               <label className="flex min-h-10 items-center gap-3 py-2">
-                <input type="checkbox" className="size-4 accent-[var(--ink)]" checked={have} onChange={() => onAnswer(docField(item.type), !have)} />
+                <input type="checkbox" className="size-4 accent-[var(--ink)]" checked={have} onChange={() => onAnswer(item.field, !have)} />
                 <span className="flex-1">{item.doc}</span><span className="text-[13px] text-ink-2">{item.note ?? STATE[item.state]}</span>
               </label>
             </li>

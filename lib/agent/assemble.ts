@@ -76,7 +76,8 @@ const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 function combine(a: Requirement, b: Requirement): Requirement {
   const [strict, loose] = strictness(b.rule) > strictness(a.rule) ? [b, a] : [a, b];
-  const differs = strictness(a.rule) !== strictness(b.rule);
+  // A rupee figure and a share of the estimate can't be ranked, so they always count as a disagreement.
+  const differs = strictness(a.rule) !== strictness(b.rule) || isShare(a.rule) !== isShare(b.rule);
   const bothCited = a.citation !== "unverified" && b.citation !== "unverified";
   const primary = bothCited ? strict : a.citation !== "unverified" ? a : b.citation !== "unverified" ? b : strict;
   const exemptions = [...a.exemptions];
@@ -91,8 +92,9 @@ function combine(a: Requirement, b: Requirement): Requirement {
   };
 }
 
+const isShare = (rule: Rule) => rule.kind === "min_amount" && rule.amountInr === undefined;
 const strictness = (rule: Rule): number => {
-  if (rule.kind === "min_amount") return rule.amountInr ?? 0;
+  if (rule.kind === "min_amount") return rule.amountInr ?? rule.pctOfEstimate ?? 0;
   if (rule.kind === "min_years_experience" || rule.kind === "min_years_in_business") return rule.years;
   return 0;
 };
@@ -103,8 +105,8 @@ export function toMeta(raw: Omit<RawExtraction, "requirements">, inspection: Ins
   return {
     title: raw.title, kind: raw.kind,
     ...optional(raw.authority, "authority"), ...optional(raw.tenderRef, "tenderRef"),
-    ...optional(parseInr(raw.estimatedValue), "estimatedValueInr"), ...optional(raw.estimatedValue, "estimatedValueRaw"),
-    ...optional(parseInr(raw.emd), "emdInr"), ...optional(raw.emd, "emdRaw"),
+    ...optional(parseInr(raw.estimatedValue, raw.estimatedValueUnit), "estimatedValueInr"), ...optional(raw.estimatedValue, "estimatedValueRaw"),
+    ...optional(parseInr(raw.emd, raw.emdUnit), "emdInr"), ...optional(raw.emd, "emdRaw"),
     lots: raw.lots,
     dates: raw.dates.map((date) => {
       const located = locateQuote(date.raw, pageTexts, scannedPages, date.page);
@@ -135,7 +137,7 @@ export function collectWarnings(meta: TenderMeta, requirements: Requirement[], n
     meta.scannedPages.length > 0 && { code: "scanned", message: `${meta.scannedPages.length} page(s) are scans, so quotes there can't be checked against text.`, pages: meta.scannedPages },
     unverified > 0 && { code: "unverified", message: `${unverified} rule(s) couldn't be matched to a page. They stay out of the verdict until you confirm them.` },
     unread.length > 0 && { code: "dates", message: `We couldn't read these dates: ${unread.map((date) => date.raw).join("; ")}.` },
-    requirements.some((item) => item.conflict) && { code: "conflict", message: `The tender gives two different figures for ${requirements.filter((item) => item.conflict).map((item) => item.summary.replace(/\.$/, "")).map((s) => `"${s}"`).join(", ")}. We check against the stricter one.` },
+    requirements.some((item) => item.conflict) && { code: "conflict", message: `The tender gives two different figures for ${requirements.filter((item) => item.conflict).map((item) => item.summary.replace(/\.$/, "")).map((s) => `"${s}"`).join(", ")}. You pass only if you meet both.` },
   ];
   return list.filter((item): item is Warning => Boolean(item));
 }

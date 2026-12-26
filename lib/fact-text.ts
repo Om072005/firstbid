@@ -9,12 +9,12 @@ import { TEMPLATES } from "./rules/questions";
 export function questionFor(field: string, facts: BusinessFacts): Pick<Question, "field" | "inputType" | "choices" | "years" | "prompt"> {
   const template = TEMPLATES[field];
   if (template) return { field, ...template, years: field === "turnover" ? facts.turnover?.map((year) => year.fy) : undefined };
-  const prompt = field.startsWith("doc:") ? `Do you have this: ${DOC_LABELS[field.slice(4) as DocType] ?? "document"}?` : "A rule in one tender, answered by you";
+  const prompt = field.startsWith("doc:") ? `Do you have this: ${DOC_LABELS[field.slice(4) as DocType] ?? "document"}?` : field.startsWith("custom:paper:") ? "A paper one tender asks for" : "A rule in one tender, answered by you";
   return { field, prompt, inputType: "boolean" };
 }
 
 export function describeFact(field: string, facts: BusinessFacts): string {
-  if (isUnknown(facts, field)) return "Not sure";
+  if (isUnknown(facts, field) && !(field === "turnover" && facts.turnover?.length)) return "Not sure";
   if (field.startsWith("doc:")) return facts.documents?.find((doc) => `doc:${doc.type}` === field)?.have ? "Yes" : "No";
   if (field.startsWith("custom:")) return facts.custom?.[field] ? "Yes" : "No";
   const known = BOOLEAN_FIELDS.find((name) => name === field);

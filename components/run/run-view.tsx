@@ -106,7 +106,7 @@ function Results({ extraction, factsKey, sample, chat, onCloseChat }: ResultsPro
     const signature = open.sort().join();
     if (!open.length || asked.current === signature) return;
     asked.current = signature;
-    postJson("/api/recheck", { hash, facts, lotId: lotId || undefined, judgements, extraction })
+    postJson("/api/recheck", { hash, facts, lotId: lotId || undefined, judgements })
       .then((response) => response.json() as Promise<{ judgements: Judgements }>)
       .then((body) => { if (Object.keys(body.judgements).length > Object.keys(judgements).length) setJudgements(body.judgements); })
       .catch((error: Error) => console.warn("similar work not judged", error.message));
