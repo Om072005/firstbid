@@ -1,0 +1,67 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { postJson } from "@/lib/client/api";
+import type { BusinessFacts } from "@/lib/schema";
+import { PageChip } from "./context";
+
+type Message = { role: "user" | "assistant"; content: string };
+const PROMPTS = ["What documents do I need?", "How much is the bid security, and am I exempt?", "Draft a cover letter"];
+const MAX_HISTORY = 20;
+
+export function ChatDrawer({ hash, facts, lotId, onClose }: { hash: string; facts: BusinessFacts; lotId?: string; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => dialog.current?.show(), []);
+  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [messages]);
+
+  const send = async (content: string) => {
+    if (!content.trim() || busy) return;
+    const history: Message[] = [...messages, { role: "user", content: content.trim() }];
+    const reply = (text: string) => setMessages([...history, { role: "assistant", content: text }]);
+    reply("");
+    setDraft("");
+    setBusy(true);
+    try {
+      const response = await postJson("/api/chat", { hash, facts, lotId, messages: history.slice(-MAX_HISTORY).filter((item) => item.content) });
+      const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+      let text = "";
+      for (let part = await reader.read(); !part.done; part = await reader.read()) reply((text += part.value));
+      if (!text) reply("I couldn't find an answer to that in this tender.");
+    } catch (error) {
+      reply(error instanceof Error ? error.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <dialog ref={dialog} aria-label="Chat about this tender" onKeyDown={(event) => event.key === "Escape" && onClose()} className="fixed inset-y-0 left-auto right-0 z-40 m-0 flex h-dvh max-h-none w-full max-w-md flex-col border-l bg-bg text-ink">
+      <div className="flex items-center justify-between border-b px-4 py-3"><h2 className="font-semibold">Ask about this tender</h2><button type="button" className="btn" onClick={onClose}>Close</button></div>
+      <div className="flex-1 overflow-y-auto p-4" aria-live="polite">
+        {!messages.length && <><p className="text-ink-2">Answers come from this tender, with the page. Your message and your answers go to the model for the reply and aren&apos;t stored.</p>
+          <div className="mt-4 flex flex-col items-start gap-2">{PROMPTS.map((prompt) => <button key={prompt} type="button" className="btn" onClick={() => void send(prompt)}>{prompt}</button>)}</div></>}
+        {messages.map((message, i) => (
+          <div key={i} className={`mb-4 whitespace-pre-wrap ${message.role === "user" ? "ml-10 border bg-surface p-3" : ""}`}>
+            {message.content ? <WithPages text={message.content} /> : <span className="mono">+ Reading…</span>}
+          </div>
+        ))}
+        <div ref={end} />
+      </div>
+      <form className="flex gap-2 border-t p-4" onSubmit={(event) => { event.preventDefault(); void send(draft); }}>
+        <input className="field min-w-0 flex-1" value={draft} maxLength={1000} onChange={(event) => setDraft(event.target.value)} placeholder="Ask a question" aria-label="Your question" />
+        <button className="btn btn-primary" disabled={busy || !draft.trim()}>Ask</button>
+      </form>
+    </dialog>
+  );
+}
+
+/** Plain text only; [p. 3] and [p. 3, 5] become page chips. */
+function WithPages({ text }: { text: string }) {
+  return text.replace(/\*\*/g, "").split(/(\[pp?\.\s*\d+(?:\s*[,–-]\s*\d+)*\])/g).map((part, i) =>
+    i % 2 ? <span key={i}>{(part.match(/\d+/g) ?? []).map((page) => <PageChip key={page} page={Number(page)} label={`Page ${page}`} />)}</span> : part);
+}

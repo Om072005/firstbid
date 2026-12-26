@@ -33,7 +33,7 @@ function proofFor(requirement: Requirement): DocType | undefined {
     case "boolean":
       if (rule.field === "gstRegistered") return "gst_certificate";
       if (rule.field === "panAvailable") return "pan_card";
-      if (rule.field === "udyamRegistered") return "udyam_certificate";
+      if (rule.field === "udyamRegistered" || rule.field === "isMse") return "udyam_certificate";
       if (rule.field === "startupRecognised") return "startup_certificate";
       if (rule.field === "registeredInIndia") return "incorporation_certificate";
       return rule.field === "isJointVenture" ? undefined : "undertaking";

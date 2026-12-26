@@ -19,6 +19,7 @@ export function assessRequirement(requirement: Requirement, facts: BusinessFacts
       return {
         ...common, status: "met_by_exemption", decidedBy: "code", confidence: 1, needs: [], exemptionIndex: index,
         reason: `This tender exempts you as ${HOLDER[exemption.who]}.`,
+        ...(base.status === "not_met" ? { evidence: `Without the exemption: ${base.reason}` } : {}),
       };
     }
     if (!exemption.relaxedTo) continue;

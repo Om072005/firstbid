@@ -13,7 +13,7 @@ type Template = { prompt: string; inputType: InputType; choices?: Question["choi
 
 const choice = (value: string) => ({ value, label: roleLabel(value).replace(/^./, (c) => c.toUpperCase()) });
 
-const TEMPLATES: Record<string, Template> = {
+export const TEMPLATES: Record<string, Template> = {
   msme: {
     prompt: "Is your business Udyam-registered, and in which category?", inputType: "choice", effort: 1,
     choices: [

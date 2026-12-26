@@ -41,6 +41,10 @@ function toExemption(raw: RawRequirement["exemptions"][number], pages: Pages): E
 const validPage = (page: number | undefined, { pageTexts }: Pages) =>
   page !== undefined && page >= 1 && page <= pageTexts.length ? Math.round(page) : undefined;
 
+/** Models sometimes list "MSEs are exempt" as if it were a condition. That is a benefit, never a rule. */
+export const isRealRule = (raw: RawRequirement) =>
+  !(/\b(exempt(?:ed|ion)?|relax(?:ed|ation)|purchase preference)\b/i.test(raw.summary) && ["boolean", "freeform"].includes(raw.rule.kind));
+
 /** Folds repeats of one rule into a single row, and marks disagreeing numbers as a conflict. */
 export function mergeRequirements(requirements: Requirement[]): Requirement[] {
   const merged: Requirement[] = [];

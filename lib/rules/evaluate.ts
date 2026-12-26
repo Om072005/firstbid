@@ -187,6 +187,7 @@ const BOOLEAN_TEXT: Record<BooleanField, { yes: string; no: string; what: string
   gstRegistered: { yes: "You have GST registration.", no: "You don't have GST registration.", what: "your GST registration", fix: "Register for GST at gst.gov.in." },
   panAvailable: { yes: "You have a PAN.", no: "You don't have a PAN.", what: "your PAN", fix: "Apply for a business PAN." },
   udyamRegistered: { yes: "You have Udyam registration.", no: "You don't have Udyam registration.", what: "your Udyam registration", fix: "Register free at udyamregistration.gov.in if your business qualifies." },
+  isMse: { yes: "You are a micro or small enterprise.", no: "You aren't a registered micro or small enterprise.", what: "whether you are a micro or small enterprise", fix: "Register free at udyamregistration.gov.in if your business qualifies as micro or small." },
   startupRecognised: { yes: "You are a DPIIT-recognised startup.", no: "You aren't a DPIIT-recognised startup.", what: "your startup recognition", fix: "Apply for DPIIT recognition at startupindia.gov.in." },
   notBlacklisted: { yes: "You haven't been blacklisted.", no: "You have been blacklisted.", what: "any past blacklisting", fix: "Ask the issuing authority whether your debarment still applies." },
   noPendingLitigation: { yes: "You have no pending litigation.", no: "You have pending litigation.", what: "any pending litigation", fix: "Ask the issuing authority how to disclose it." },

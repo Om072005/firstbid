@@ -1,0 +1,351 @@
+{
+ "raw": {
+  "title": "Boarding and lodging for about 500 teachers, Nainital",
+  "authority": "Haryana Tourism Corporation Limited",
+  "tenderRef": "HTC-2025/Hotel/01",
+  "kind": "services",
+  "emd": "Rs.50,000/-",
+  "lots": [],
+  "dates": [
+   {
+    "label": "Bid closing (notice)",
+    "kind": "bid_closing",
+    "raw": "01st January, 2026 at 11.00 A.M.",
+    "page": 2
+   },
+   {
+    "label": "Bid closing (key information)",
+    "kind": "bid_closing",
+    "raw": "1st January, 2026 at 12.00 Noon",
+    "page": 4
+   }
+  ],
+  "referencedAttachments": [],
+  "requirements": [
+   {
+    "category": "turnover",
+    "summary": "Average turnover of at least ₹30 lakh over 3 years.",
+    "quote": "The Bidder must have an average Annual Turnover as mentioned in “Eligibility Criteria for Minimum Turnover and Work done” in the last three financial year i.e. 2022-23, 2023-24 & 2024-25",
+    "page": 8,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "min_amount",
+     "field": "turnover",
+     "amount": "30.00",
+     "unit": "lakh",
+     "aggregate": "average",
+     "years": 3
+    },
+    "exemptions": [],
+    "pointsTo": "as mentioned in “Eligibility Criteria for Minimum Turnover and Work done”"
+   },
+   {
+    "category": "experience",
+    "summary": "Similar works in the last 3 years: 3 of ₹10 lakh, 2 of ₹15 lakh or 1 of ₹30 lakh.",
+    "quote": "Three similar completed works more than or equal to amount as mentioned in “Eligibility Criteria for Minimum Turnover and Work done”",
+    "page": 9,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "similar_works",
+     "years": 3,
+     "options": [
+      {
+       "count": 3,
+       "amount": "10.00",
+       "unit": "lakh"
+      },
+      {
+       "count": 2,
+       "amount": "15.00",
+       "unit": "lakh"
+      },
+      {
+       "count": 1,
+       "amount": "30.00",
+       "unit": "lakh"
+      }
+     ],
+     "similarDefinition": "Events, fairs, seminars, conferences or exhibitions in infrastructure, tourism, crafts or a similar field, for government, an apex chamber or a PSU"
+    },
+    "exemptions": [],
+    "pointsTo": "as mentioned in “Eligibility Criteria for Minimum Turnover and Work done”"
+   },
+   {
+    "category": "registration",
+    "summary": "A company, proprietorship, partnership or LLP.",
+    "quote": "A Single Business Entity shall mean a company incorporated under Companies Act, 1956/2013 or a Sole Proprietorship firm registered under Proprietorship Act, 1908 or a partnership firm",
+    "page": 8,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "one_of",
+     "field": "entityType",
+     "allowed": [
+      "proprietorship",
+      "partnership",
+      "llp",
+      "pvt_ltd",
+      "public_ltd"
+     ]
+    },
+    "exemptions": []
+   },
+   {
+    "category": "registration",
+    "summary": "No joint ventures or consortiums.",
+    "quote": "Consortium or Joint Venture is not allowed to participate in the bidding process",
+    "page": 8,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "boolean",
+     "field": "isJointVenture",
+     "expected": false
+    },
+    "exemptions": []
+   },
+   {
+    "category": "registration",
+    "summary": "Registered in India.",
+    "quote": "The Bidder must be registered in India. (Supporting document must be furnished)",
+    "page": 9,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "boolean",
+     "field": "registeredInIndia",
+     "expected": true
+    },
+    "exemptions": []
+   },
+   {
+    "category": "registration",
+    "summary": "Valid GST registration.",
+    "quote": "The Bidder should have valid GST, PAN and Udyam registration",
+    "page": 9,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "boolean",
+     "field": "gstRegistered",
+     "expected": true
+    },
+    "exemptions": []
+   },
+   {
+    "category": "registration",
+    "summary": "Valid PAN.",
+    "quote": "The Bidder should have valid GST, PAN and Udyam registration",
+    "page": 9,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "boolean",
+     "field": "panAvailable",
+     "expected": true
+    },
+    "exemptions": []
+   },
+   {
+    "category": "registration",
+    "summary": "Valid Udyam registration.",
+    "quote": "The Bidder should have valid GST, PAN and Udyam registration",
+    "page": 9,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "boolean",
+     "field": "udyamRegistered",
+     "expected": true
+    },
+    "exemptions": []
+   },
+   {
+    "category": "registration",
+    "summary": "More than 3 years in operation.",
+    "quote": "should be in operation more than 3 years",
+    "page": 14,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "min_years_in_business",
+     "years": 3
+    },
+    "exemptions": []
+   },
+   {
+    "category": "registration",
+    "summary": "A Haryana GST number for this work.",
+    "quote": "The bidder will have GST No. of Haryana for Providing the Services during the Mela",
+    "page": 11,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "freeform"
+    },
+    "exemptions": []
+   },
+   {
+    "category": "technical_capacity",
+    "summary": "Property within 30 to 35 km of Nainital.",
+    "quote": "The property/properties must be located within a 30-35 kms radius of Nainital",
+    "page": 13,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "freeform"
+    },
+    "exemptions": []
+   },
+   {
+    "category": "declaration",
+    "summary": "Notarised affidavit that you are not blacklisted.",
+    "quote": "The Bidder should not have been blacklisted by any Government/ Semi-Government Department or PSU/ Institution / corporation / federation",
+    "page": 9,
+    "lot": "all",
+    "mandatory": true,
+    "standard": true,
+    "rule": {
+     "kind": "boolean",
+     "field": "notBlacklisted",
+     "expected": true
+    },
+    "exemptions": []
+   },
+   {
+    "category": "financial",
+    "summary": "CA-certified balance sheets for 2022-23 to 2024-25.",
+    "quote": "Balance Sheet for the year 2022-23, 2023-24 & 2024-25 duly certified by Chartered Accountant",
+    "page": 8,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "document",
+     "docType": "audited_balance_sheet"
+    },
+    "exemptions": []
+   },
+   {
+    "category": "emd",
+    "summary": "Bid security (EMD) of ₹50,000.",
+    "quote": "EMD Rs.50,000/- (refundable)",
+    "page": 4,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "document",
+     "docType": "emd_proof"
+    },
+    "exemptions": []
+   }
+  ]
+ },
+ "resolved": {
+  "R01": {
+   "reference": "as mentioned in “Eligibility Criteria for Minimum Turnover and Work done”",
+   "page": 7,
+   "quote": "Schedule for Minimum Turnover and Work done (Figures in lacs) Annual Average turnover during three financial years"
+  },
+  "R02": {
+   "reference": "as mentioned in “Eligibility Criteria for Minimum Turnover and Work done”",
+   "page": 7,
+   "quote": "Experience of having successfully completed similar works during last 3 years upto 2024-25"
+  }
+ },
+ "wording": {
+  "R10": {
+   "prompt": "Do you have a GST number registered in Haryana?",
+   "why": "The technical bid form asks for one."
+  },
+  "R11": {
+   "prompt": "Is your property within 35 km of Nainital?",
+   "why": "Guests must stay within that distance."
+  }
+ },
+ "cases": [
+  {
+   "name": "established micro firm",
+   "facts": {
+    "msme": "micro",
+    "turnover": [
+     61,
+     74,
+     81
+    ],
+    "old": true,
+    "works": [
+     [
+      "Tourism conference stay",
+      35
+     ]
+    ],
+    "yes": [
+     "R10",
+     "R11"
+    ]
+   },
+   "verdict": "eligible_with_gaps"
+  },
+  {
+   "name": "short on turnover, no exemption here",
+   "facts": {
+    "msme": "micro",
+    "turnover": [
+     10,
+     20,
+     30
+    ],
+    "old": true,
+    "works": [
+     [
+      "Tourism conference stay",
+      35
+     ]
+    ],
+    "yes": [
+     "R10",
+     "R11"
+    ]
+   },
+   "verdict": "not_eligible"
+  },
+  {
+   "name": "no Udyam registration",
+   "facts": {
+    "msme": "none",
+    "turnover": [
+     61,
+     74,
+     81
+    ],
+    "old": true,
+    "works": [
+     [
+      "Tourism conference stay",
+      35
+     ]
+    ],
+    "yes": [
+     "R10",
+     "R11"
+    ]
+   },
+   "verdict": "not_eligible"
+  }
+ ]
+}

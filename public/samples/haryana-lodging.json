@@ -1,0 +1,404 @@
+{
+ "fileHash": "c395508e0ec8414cde45063ce37663ef40a7f012c03de3665f0d3241912703f5",
+ "promptVersion": "samples",
+ "model": "hand-checked labels",
+ "createdAt": "2026-12-26T09:07:40.501Z",
+ "meta": {
+  "title": "Boarding and lodging for about 500 teachers, Nainital",
+  "kind": "services",
+  "authority": "Haryana Tourism Corporation Limited",
+  "tenderRef": "HTC-2025/Hotel/01",
+  "emdInr": 50000,
+  "emdRaw": "Rs.50,000/-",
+  "lots": [],
+  "dates": [
+   {
+    "label": "Bid closing (notice)",
+    "kind": "bid_closing",
+    "raw": "01st January, 2026 at 11.00 A.M.",
+    "at": "2026-01-01T11:00:00+05:30",
+    "page": 2
+   },
+   {
+    "label": "Bid closing (key information)",
+    "kind": "bid_closing",
+    "raw": "1st January, 2026 at 12.00 Noon",
+    "at": "2026-01-01T12:00:00+05:30",
+    "page": 4
+   }
+  ],
+  "referencedAttachments": [],
+  "pageCount": 16,
+  "pageLabels": {},
+  "languages": [
+   "en"
+  ],
+  "scannedPages": []
+ },
+ "requirements": [
+  {
+   "id": "R01",
+   "lotId": "all",
+   "category": "turnover",
+   "summary": "Average turnover of at least ₹30 lakh over 3 years.",
+   "quote": "The Bidder must have an average Annual Turnover as mentioned in “Eligibility Criteria for Minimum Turnover and Work done” in the last three financial year i.e. 2022-23, 2023-24 & 2024-25",
+   "pages": [
+    8
+   ],
+   "citation": "verified",
+   "pageHint": 8,
+   "mandatory": true,
+   "standard": false,
+   "rule": {
+    "kind": "min_amount",
+    "field": "turnover",
+    "aggregate": "average",
+    "years": 3,
+    "amountInr": 3000000
+   },
+   "exemptions": [],
+   "pointsTo": "as mentioned in “Eligibility Criteria for Minimum Turnover and Work done”",
+   "resolvedFrom": {
+    "reference": "as mentioned in “Eligibility Criteria for Minimum Turnover and Work done”",
+    "quote": "Schedule for Minimum Turnover and Work done (Figures in lacs) Annual Average turnover during three financial years",
+    "pages": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "R02",
+   "lotId": "all",
+   "category": "experience",
+   "summary": "Similar works in the last 3 years: 3 of ₹10 lakh, 2 of ₹15 lakh or 1 of ₹30 lakh.",
+   "quote": "Three similar completed works more than or equal to amount as mentioned in “Eligibility Criteria for Minimum Turnover and Work done”",
+   "pages": [
+    9
+   ],
+   "citation": "verified",
+   "pageHint": 9,
+   "mandatory": true,
+   "standard": false,
+   "rule": {
+    "kind": "similar_works",
+    "options": [
+     {
+      "count": 3,
+      "minInr": 1000000
+     },
+     {
+      "count": 2,
+      "minInr": 1500000
+     },
+     {
+      "count": 1,
+      "minInr": 3000000
+     }
+    ],
+    "withinYears": 3,
+    "similarDefinition": "Events, fairs, seminars, conferences or exhibitions in infrastructure, tourism, crafts or a similar field, for government, an apex chamber or a PSU"
+   },
+   "exemptions": [],
+   "pointsTo": "as mentioned in “Eligibility Criteria for Minimum Turnover and Work done”",
+   "resolvedFrom": {
+    "reference": "as mentioned in “Eligibility Criteria for Minimum Turnover and Work done”",
+    "quote": "Experience of having successfully completed similar works during last 3 years upto 2024-25",
+    "pages": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "R03",
+   "lotId": "all",
+   "category": "registration",
+   "summary": "A company, proprietorship, partnership or LLP.",
+   "quote": "A Single Business Entity shall mean a company incorporated under Companies Act, 1956/2013 or a Sole Proprietorship firm registered under Proprietorship Act, 1908 or a partnership firm",
+   "pages": [
+    8
+   ],
+   "citation": "verified",
+   "pageHint": 8,
+   "mandatory": true,
+   "standard": false,
+   "rule": {
+    "kind": "one_of",
+    "field": "entityType",
+    "allowed": [
+     "proprietorship",
+     "partnership",
+     "llp",
+     "pvt_ltd",
+     "public_ltd"
+    ]
+   },
+   "exemptions": []
+  },
+  {
+   "id": "R04",
+   "lotId": "all",
+   "category": "registration",
+   "summary": "No joint ventures or consortiums.",
+   "quote": "Consortium or Joint Venture is not allowed to participate in the bidding process",
+   "pages": [
+    8
+   ],
+   "citation": "verified",
+   "pageHint": 8,
+   "mandatory": true,
+   "standard": false,
+   "rule": {
+    "kind": "boolean",
+    "field": "isJointVenture",
+    "expected": false
+   },
+   "exemptions": []
+  },
+  {
+   "id": "R05",
+   "lotId": "all",
+   "category": "registration",
+   "summary": "Registered in India.",
+   "quote": "The Bidder must be registered in India. (Supporting document must be furnished)",
+   "pages": [
+    9
+   ],
+   "citation": "verified",
+   "pageHint": 9,
+   "mandatory": true,
+   "standard": false,
+   "rule": {
+    "kind": "boolean",
+    "field": "registeredInIndia",
+    "expected": true
+   },
+   "exemptions": []
+  },
+  {
+   "id": "R06",
+   "lotId": "all",
+   "category": "registration",
+   "summary": "Valid GST registration.",
+   "quote": "The Bidder should have valid GST, PAN and Udyam registration",
+   "pages": [
+    9
+   ],
+   "citation": "verified",
+   "pageHint": 9,
+   "mandatory": true,
+   "standard": false,
+   "rule": {
+    "kind": "boolean",
+    "field": "gstRegistered",
+    "expected": true
+   },
+   "exemptions": []
+  },
+  {
+   "id": "R07",
+   "lotId": "all",
+   "category": "registration",
+   "summary": "Valid PAN.",
+   "quote": "The Bidder should have valid GST, PAN and Udyam registration",
+   "pages": [
+    9
+   ],
+   "citation": "verified",
+   "pageHint": 9,
+   "mandatory": true,
+   "standard": false,
+   "rule": {
+    "kind": "boolean",
+    "field": "panAvailable",
+    "expected": true
+   },
+   "exemptions": []
+  },
+  {
+   "id": "R08",
+   "lotId": "all",
+   "category": "registration",
+   "summary": "Valid Udyam registration.",
+   "quote": "The Bidder should have valid GST, PAN and Udyam registration",
+   "pages": [
+    9
+   ],
+   "citation": "verified",
+   "pageHint": 9,
+   "mandatory": true,
+   "standard": false,
+   "rule": {
+    "kind": "boolean",
+    "field": "udyamRegistered",
+    "expected": true
+   },
+   "exemptions": []
+  },
+  {
+   "id": "R09",
+   "lotId": "all",
+   "category": "registration",
+   "summary": "More than 3 years in operation.",
+   "quote": "should be in operation more than 3 years",
+   "pages": [
+    14
+   ],
+   "citation": "verified",
+   "pageHint": 14,
+   "mandatory": true,
+   "standard": false,
+   "rule": {
+    "kind": "min_years_in_business",
+    "years": 3
+   },
+   "exemptions": []
+  },
+  {
+   "id": "R10",
+   "lotId": "all",
+   "category": "registration",
+   "summary": "A Haryana GST number for this work.",
+   "quote": "The bidder will have GST No. of Haryana for Providing the Services during the Mela",
+   "pages": [
+    11
+   ],
+   "citation": "verified",
+   "pageHint": 11,
+   "mandatory": true,
+   "standard": false,
+   "rule": {
+    "kind": "freeform",
+    "text": "A Haryana GST number for this work."
+   },
+   "exemptions": []
+  },
+  {
+   "id": "R11",
+   "lotId": "all",
+   "category": "technical_capacity",
+   "summary": "Property within 30 to 35 km of Nainital.",
+   "quote": "The property/properties must be located within a 30-35 kms radius of Nainital",
+   "pages": [
+    13
+   ],
+   "citation": "verified",
+   "pageHint": 13,
+   "mandatory": true,
+   "standard": false,
+   "rule": {
+    "kind": "freeform",
+    "text": "Property within 30 to 35 km of Nainital."
+   },
+   "exemptions": []
+  },
+  {
+   "id": "R12",
+   "lotId": "all",
+   "category": "declaration",
+   "summary": "Notarised affidavit that you are not blacklisted.",
+   "quote": "The Bidder should not have been blacklisted by any Government/ Semi-Government Department or PSU/ Institution / corporation / federation",
+   "pages": [
+    9
+   ],
+   "citation": "verified",
+   "pageHint": 9,
+   "mandatory": true,
+   "standard": true,
+   "rule": {
+    "kind": "boolean",
+    "field": "notBlacklisted",
+    "expected": true
+   },
+   "exemptions": []
+  },
+  {
+   "id": "R13",
+   "lotId": "all",
+   "category": "financial",
+   "summary": "CA-certified balance sheets for 2022-23 to 2024-25.",
+   "quote": "Balance Sheet for the year 2022-23, 2023-24 & 2024-25 duly certified by Chartered Accountant",
+   "pages": [
+    8
+   ],
+   "citation": "verified",
+   "pageHint": 8,
+   "mandatory": true,
+   "standard": false,
+   "rule": {
+    "kind": "document",
+    "docType": "audited_balance_sheet"
+   },
+   "exemptions": []
+  },
+  {
+   "id": "R14",
+   "lotId": "all",
+   "category": "emd",
+   "summary": "Bid security (EMD) of ₹50,000.",
+   "quote": "EMD Rs.50,000/- (refundable)",
+   "pages": [
+    4
+   ],
+   "citation": "verified",
+   "pageHint": 4,
+   "mandatory": true,
+   "standard": false,
+   "rule": {
+    "kind": "document",
+    "docType": "emd_proof"
+   },
+   "exemptions": []
+  }
+ ],
+ "warnings": [
+  {
+   "code": "closed",
+   "message": "This tender closed on 1 Jan 2026, 11:00 am. The check below still shows how it would have gone."
+  },
+  {
+   "code": "closing_conflict",
+   "message": "The tender prints 2 closing times. We use the earliest, 1 Jan 2026, 11:00 am."
+  }
+ ],
+ "wording": {
+  "R10": {
+   "prompt": "Do you have a GST number registered in Haryana?",
+   "why": "The technical bid form asks for one."
+  },
+  "R11": {
+   "prompt": "Is your property within 35 km of Nainital?",
+   "why": "Guests must stay within that distance."
+  }
+ },
+ "partial": false,
+ "trace": [
+  {
+   "tool": "inspect_document",
+   "decidedBy": "code",
+   "input": "754 KB PDF",
+   "output": "16 pages, 0 scanned",
+   "ms": 480,
+   "status": "ok",
+   "id": "T01"
+  },
+  {
+   "tool": "hand_checked_labels",
+   "decidedBy": "code",
+   "why": "This sample's rules were read and checked by a person, so it opens without a model call",
+   "input": "16 pages",
+   "output": "14 rules",
+   "ms": 0,
+   "status": "ok",
+   "id": "T02"
+  },
+  {
+   "tool": "locate_quote",
+   "decidedBy": "code",
+   "input": "14 quotes",
+   "output": "14 of 14 quotes found on their page",
+   "ms": 5,
+   "status": "ok",
+   "id": "T03"
+  }
+ ]
+}

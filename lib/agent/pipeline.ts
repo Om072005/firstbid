@@ -3,7 +3,7 @@ import { config } from "@/lib/config";
 import { inspectDocument, type Inspection } from "@/lib/pdf/inspect";
 import type { Extraction, Requirement, TenderMeta, TraceStep, Warning } from "@/lib/schema";
 import { closingTime } from "@/lib/rules/deadlines";
-import { collectWarnings, mergeRequirements, toMeta, toRequirement } from "./assemble";
+import { collectWarnings, isRealRule, mergeRequirements, toMeta, toRequirement } from "./assemble";
 import { extractTender } from "./extract";
 import { needsWording, writeQuestions } from "./plan-questions";
 import { resolveReferences } from "./resolve-references";
@@ -40,7 +40,7 @@ export async function runExtraction({ bytes, hash, emit = () => {}, now = new Da
     { tool: "extract_tender", decidedBy: "agent", why: "Reading the whole tender for rules, exemptions and dates", input: `${inspection.pageTexts.length} pages` },
     () => extractTender({
       bytes, inspection, signal: deadline,
-      onRequirement: (raw) => emit({ type: "requirement", requirement: toRequirement(raw, streamed++, inspection, []) }),
+      onRequirement: (raw) => isRealRule(raw) && emit({ type: "requirement", requirement: toRequirement(raw, streamed++, inspection, []) }),
     }),
     (value) => ({ output: `${value.raw.requirements.length} rules, ${value.raw.dates.length} dates, by ${value.modelId}`, tokens: value.tokens, retried: value.retried }),
   ), (value) => `${value.raw.requirements.length} rules`);
@@ -50,7 +50,7 @@ export async function runExtraction({ bytes, hash, emit = () => {}, now = new Da
 
   const located = await stage("locate", () => tracer.run(
     { tool: "locate_quote", decidedBy: "code", input: `${extracted.raw.requirements.length} quotes` },
-    async () => mergeRequirements(extracted.raw.requirements.map((raw, i) => toRequirement(raw, i, inspection, meta.lots.map((lot) => lot.id)))),
+    async () => mergeRequirements(extracted.raw.requirements.filter(isRealRule).map((raw, i) => toRequirement(raw, i, inspection, meta.lots.map((lot) => lot.id)))),
     (value) => ({ output: describeLocated(value) }),
   ), describeLocated);
 

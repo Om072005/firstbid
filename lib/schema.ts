@@ -16,7 +16,7 @@ export const SUPPLIER_ROLES = ["oem", "authorised_dealer", "reseller", "service_
 export const MSME_CATEGORIES = ["micro", "small", "medium"] as const;
 
 export const BOOLEAN_FIELDS = [
-  "gstRegistered", "panAvailable", "udyamRegistered", "startupRecognised",
+  "gstRegistered", "panAvailable", "udyamRegistered", "isMse", "startupRecognised",
   "notBlacklisted", "noPendingLitigation", "notInsolvent", "isJointVenture", "registeredInIndia",
 ] as const;
 export type BooleanField = (typeof BOOLEAN_FIELDS)[number];

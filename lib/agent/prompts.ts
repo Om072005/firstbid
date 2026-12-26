@@ -20,7 +20,7 @@ Choose one kind:
 - similar_works: a number of completed similar works, with values. List every alternative ("3 works of 40% or 2 of 50% or 1 of 80%") as an option, and set years.
 - min_years_experience: years of doing this kind of work.
 - min_years_in_business: years since the business was formed.
-- boolean: a yes/no fact. field is one of ${BOOLEAN_FIELDS.join(", ")}. "Joint ventures not allowed" is isJointVenture expected false.
+- boolean: a yes/no fact. field is one of ${BOOLEAN_FIELDS.join(", ")}. "Joint ventures not allowed" is isJointVenture expected false. A bid reserved for micro and small enterprises is isMse expected true: look for this in the later terms, not only the bid details.
 - one_of: supplierRole (oem, authorised_dealer, reseller, service_provider) or entityType (proprietorship, partnership, llp, pvt_ltd, public_ltd, other), with every allowed value.
 - document: a paper the bidder must upload. Bid security (EMD) is a document with docType emd_proof and category emd.
 - freeform: any other bidder condition, such as an office in a given state.

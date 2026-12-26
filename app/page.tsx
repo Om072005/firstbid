@@ -1,69 +1,69 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Landing } from "@/components/landing";
+import { Crosshair, DISCLAIMER, Label, Stat, ThemeToggle } from "@/components/ui";
+import { SAMPLES } from "@/lib/sample-list";
+import { HeroPanel } from "@/components/hero-panel";
+import { Headline } from "@/components/ui";
 
-export default function Home() {
+const STEPS = [
+  ["It reads", "Every rule, exemption and deadline in the PDF, following pointers like “as per Annexure-III” to the page that holds the figure."],
+  ["It asks", "Only the facts that can change the answer, starting with the one that settles the most rules."],
+  ["It proves", "Code, not the model, compares the numbers. Every reason opens the page and frames the clause."],
+];
+
+export default function Page() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="mx-auto max-w-[1440px] px-4 sm:px-6">
+      <div className="relative grid border-x lg:grid-cols-2">
+        <Crosshair className="left-1/2 top-[var(--fold)] hidden lg:block" />
+        <section className="order-2 flex flex-col justify-between gap-12 border-t p-5 sm:p-6 lg:order-1 lg:min-h-[400px] lg:border-r lg:border-t-0">
+          <div className="hidden font-display text-lg font-semibold tracking-tight lg:block">TenderLens</div>
+          <Landing samples={SAMPLES.map(({ hash, title }) => ({ hash, title }))} />
+        </section>
+        <section className="order-1 flex flex-col justify-between gap-14 p-5 sm:p-6 lg:order-2 lg:min-h-[400px]">
+          <div className="flex items-start justify-between gap-6">
+            <div><div className="mb-1 font-display text-lg font-semibold tracking-tight lg:hidden">TenderLens</div><Label>Eligibility check for first-time sellers</Label></div>
+            <nav className="flex items-center gap-4 text-[13px]" aria-label="Main">
+              <a className="link hidden sm:inline" href="#samples">Samples</a>
+              <a className="link hidden sm:inline" href="#how">How it works</a>
+              <Link className="link" href="/facts">Your facts</Link>
+              <ThemeToggle />
+            </nav>
+          </div>
+          <Headline lead="You skipped bids you could have won." punch="Find out in a minute." />
+        </section>
+        <section className="order-4 flex flex-col justify-end border-t p-5 sm:p-6 lg:order-3 lg:min-h-[320px] lg:border-r">
+          <div className="grid grid-cols-3 gap-4">
+            <Stat value="1 min" label="to a verdict" /><Stat value="≤ 5" label="questions at a time" /><Stat value="0 forms" label="no sign-up needed" />
+          </div>
+        </section>
+        <section className="order-3 border-t p-5 sm:p-6 lg:order-4"><HeroPanel /></section>
+      </div>
+
+      <section id="samples" className="border-x border-t p-5 sm:p-6">
+        <Label>Three real tenders, three made-up sellers</Label>
+        <div className="mt-6 grid gap-px border bg-rule md:grid-cols-3">
+          {SAMPLES.map((sample) => (
+            <Link key={sample.hash} href={`/run/${sample.hash}?sample=1`} className="group flex flex-col gap-3 bg-bg p-5 hover:bg-surface">
+              <span className="text-[13px] text-ink-2">{sample.buyer}</span>
+              <span className="font-display text-2xl font-semibold leading-tight tracking-tight">{sample.title}</span>
+              <span className="text-ink-2">{sample.lesson}</span>
+              <span className="mono mt-auto border-t pt-3">You are: {sample.seller}</span>
+              <span className="text-[13px] font-medium">Open sample ↗</span>
+            </Link>
+          ))}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      <section id="how" className="border-x border-t p-5 sm:p-6">
+        <Label>How it works</Label>
+        <div className="mt-6 grid gap-8 md:grid-cols-3">
+          {STEPS.map(([title, text]) => (
+            <div key={title}><h2 className="font-display text-2xl font-semibold tracking-tight">{title}</h2><p className="mt-2 max-w-prose text-ink-2">{text}</p></div>
+          ))}
         </div>
-      </main>
-    </div>
+      </section>
+      <footer className="border-x border-t p-5 text-[13px] text-ink-2 sm:px-6">{DISCLAIMER}</footer>
+    </main>
   );
 }

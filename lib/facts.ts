@@ -9,11 +9,12 @@ export const customField = (hash: string, ruleId: string) => `custom:${ruleKey(h
 export const EMPTY_FACTS: BusinessFacts = { answeredAt: {} };
 
 /** The fact field a yes/no rule depends on. */
-export const booleanSource = (field: BooleanField) => (field === "udyamRegistered" ? "msme" : field);
+export const booleanSource = (field: BooleanField) => (field === "udyamRegistered" || field === "isMse" ? "msme" : field);
 
 export function readBoolean(facts: BusinessFacts, field: BooleanField): boolean | undefined {
   switch (field) {
     case "udyamRegistered": return facts.msme?.udyamRegistered;
+    case "isMse": return facts.msme && (facts.msme.udyamRegistered && facts.msme.category !== "medium");
     case "notBlacklisted":
     case "noPendingLitigation":
     case "notInsolvent": return facts.declarations?.[field];
@@ -66,17 +67,17 @@ function mergeTurnover(old: BusinessFacts["turnover"], next: NonNullable<Busines
 }
 
 export function clearFact(facts: BusinessFacts, field: string): BusinessFacts {
-  const { [field]: _at, ...answeredAt } = facts.answeredAt;
+  const answeredAt = omit(facts.answeredAt, field);
   const base: BusinessFacts = { ...facts, answeredAt, unknown: facts.unknown?.filter((name) => name !== field) };
   if (field.startsWith("custom:")) {
-    const { [field]: _old, ...custom } = facts.custom ?? {};
-    return { ...base, custom };
+    return { ...base, custom: omit(facts.custom ?? {}, field) };
   }
   if (field.startsWith("doc:")) return { ...base, documents: facts.documents?.filter((doc) => docField(doc.type) !== field) };
   if (field === "notBlacklisted" || field === "noPendingLitigation" || field === "notInsolvent") {
-    const { [field]: _old, ...declarations } = facts.declarations ?? {};
-    return { ...base, declarations };
+    return { ...base, declarations: omit(facts.declarations ?? {}, field) };
   }
-  const { [field as keyof BusinessFacts]: _old, ...rest } = base;
-  return { ...rest, answeredAt } as BusinessFacts;
+  return { ...omit(base, field), answeredAt } as BusinessFacts;
 }
+
+const omit = <T extends object>(value: T, key: string) =>
+  Object.fromEntries(Object.entries(value).filter(([name]) => name !== key)) as T;

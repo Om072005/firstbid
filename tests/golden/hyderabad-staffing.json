@@ -1,0 +1,277 @@
+{
+ "raw": {
+  "title": "Manpower Outsourcing Services: 13 multi-tasking staff, Hyderabad",
+  "authority": "Director General of Audit (Central), Hyderabad",
+  "tenderRef": "GEM/2025/B/6002634",
+  "kind": "services",
+  "emd": "100000",
+  "lots": [],
+  "dates": [
+   {
+    "label": "Bid closing",
+    "kind": "bid_closing",
+    "raw": "14-03-2025 17:00:00",
+    "page": 1
+   },
+   {
+    "label": "Bid opening",
+    "kind": "bid_opening",
+    "raw": "14-03-2025 17:30:00",
+    "page": 1
+   },
+   {
+    "label": "Pre-bid meeting",
+    "kind": "pre_bid",
+    "raw": "03-03-2025 15:00:00",
+    "page": 4
+   }
+  ],
+  "referencedAttachments": [
+   {
+    "name": "Scope of work (1740654274.pdf)",
+    "page": 4
+   },
+   {
+    "name": "Buyer uploaded ATC document",
+    "page": 7
+   }
+  ],
+  "requirements": [
+   {
+    "category": "turnover",
+    "summary": "Average turnover of at least ₹1 crore over 3 years.",
+    "quote": "Minimum Average Annual Turnover of the bidder (For 3 Years) 100 Lakh (s)",
+    "page": 1,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "min_amount",
+     "field": "turnover",
+     "amount": "100",
+     "unit": "lakh",
+     "aggregate": "average",
+     "years": 3,
+     "averageSinceIncorporation": true
+    },
+    "exemptions": [
+     {
+      "who": "mse",
+      "effect": "waived",
+      "quote": "If the bidder is a Micro or Small Enterprise as per latest definitions under MSME rules, the bidder shall be exempted from the requirement of \"Bidder Turnover\" criteria and \"Experience Criteria\"",
+      "page": 3
+     }
+    ]
+   },
+   {
+    "category": "experience",
+    "summary": "3 years of similar services to government or PSU clients.",
+    "quote": "The bidder must have experience for number of years as indicated above in bid document (ending month of March prior to the bid opening) of providing similar type of services to any Central / State Govt Organization / PSU",
+    "page": 3,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "min_years_experience",
+     "years": 3
+    },
+    "exemptions": [
+     {
+      "who": "mse",
+      "effect": "waived",
+      "quote": "If the bidder is a Micro or Small Enterprise as per latest definitions under MSME rules, the bidder shall be exempted from the requirement of \"Bidder Turnover\" criteria and \"Experience Criteria\"",
+      "page": 3
+     }
+    ]
+   },
+   {
+    "category": "experience",
+    "summary": "Similar services completed: 3 worth 40%, 2 worth 50% or 1 worth 80% of the estimated cost.",
+    "quote": "Three similar completed services costing not less than the amount equal to 40% (forty percent) of the estimated cost",
+    "page": 3,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "similar_works",
+     "years": 3,
+     "options": [
+      {
+       "count": 3,
+       "pctOfEstimate": 40
+      },
+      {
+       "count": 2,
+       "pctOfEstimate": 50
+      },
+      {
+       "count": 1,
+       "pctOfEstimate": 80
+      }
+     ],
+     "similarDefinition": "Manpower outsourcing services"
+    },
+    "exemptions": [
+     {
+      "who": "mse",
+      "effect": "waived",
+      "quote": "If the bidder is a Micro or Small Enterprise as per latest definitions under MSME rules, the bidder shall be exempted from the requirement of \"Bidder Turnover\" criteria and \"Experience Criteria\"",
+      "page": 3
+     }
+    ]
+   },
+   {
+    "category": "financial",
+    "summary": "Audited balance sheets or a CA certificate of turnover.",
+    "quote": "Documentary evidence in the form of certified Audited Balance Sheets of relevant periods or a certificate from the Chartered Accountant / Cost Accountant indicating the turnover details",
+    "page": 3,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "document",
+     "docType": "ca_turnover_certificate"
+    },
+    "exemptions": [
+     {
+      "who": "mse",
+      "effect": "waived",
+      "quote": "If the bidder is a Micro or Small Enterprise as per latest definitions under MSME rules, the bidder shall be exempted from the requirement of \"Bidder Turnover\" criteria and \"Experience Criteria\"",
+      "page": 3
+     }
+    ]
+   },
+   {
+    "category": "experience",
+    "summary": "Contracts or orders proving past services.",
+    "quote": "Copies of relevant contracts / orders to be uploaded along with bid in support of having provided services during each of the Financial year",
+    "page": 3,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "document",
+     "docType": "experience_proof"
+    },
+    "exemptions": [
+     {
+      "who": "mse",
+      "effect": "waived",
+      "quote": "If the bidder is a Micro or Small Enterprise as per latest definitions under MSME rules, the bidder shall be exempted from the requirement of \"Bidder Turnover\" criteria and \"Experience Criteria\"",
+      "page": 3
+     }
+    ]
+   },
+   {
+    "category": "emd",
+    "summary": "Bid security (EMD) of ₹1 lakh.",
+    "quote": "EMD Amount 100000",
+    "page": 2,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "document",
+     "docType": "emd_proof"
+    },
+    "exemptions": [
+     {
+      "who": "mse",
+      "effect": "waived",
+      "quote": "Under MSE category, only manufacturers for goods and Service Providers for Services are eligible for exemption from EMD. Traders are excluded from the purview of this",
+      "page": 2,
+      "excludedRoles": [
+       "reseller",
+       "authorised_dealer"
+      ]
+     }
+    ]
+   },
+   {
+    "category": "registration",
+    "summary": "Bid reserved for micro and small enterprises.",
+    "quote": "Procurement under this bid is reserved for purchase from Micro and Small Enterprises whose credentials are validated online through Udyog Aadhaar/URC for that product/service category",
+    "page": 6,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "boolean",
+     "field": "isMse",
+     "expected": true
+    },
+    "exemptions": []
+   },
+   {
+    "category": "other",
+    "summary": "An office in Telangana, with a registration certificate.",
+    "quote": "Geographic Presence: Office registration certificate:Telangana",
+    "page": 4,
+    "lot": "all",
+    "mandatory": true,
+    "standard": false,
+    "rule": {
+     "kind": "freeform"
+    },
+    "exemptions": []
+   }
+  ]
+ },
+ "resolved": {},
+ "wording": {
+  "R08": {
+   "prompt": "Do you have a registered office in Telangana?",
+   "why": "The bid asks for its registration certificate."
+  },
+  "R03": {
+   "prompt": "Have you completed similar services: 3 worth 40%, 2 worth 50% or 1 worth 80% of this contract's value?",
+   "why": "The bid gives no estimated cost, so only you can judge this."
+  }
+ },
+ "cases": [
+  {
+   "name": "micro enterprise",
+   "facts": {
+    "msme": "micro",
+    "yes": [
+     "R08"
+    ]
+   },
+   "verdict": "eligible_with_gaps"
+  },
+  {
+   "name": "startup without Udyam",
+   "facts": {
+    "msme": "none",
+    "startup": true,
+    "turnover": [
+     0,
+     0,
+     12
+    ],
+    "exp": 1,
+    "yes": [
+     "R08"
+    ]
+   },
+   "verdict": "not_eligible"
+  },
+  {
+   "name": "medium enterprise, strong numbers",
+   "facts": {
+    "msme": "medium",
+    "turnover": [
+     300,
+     300,
+     300
+    ],
+    "exp": 9,
+    "yes": [
+     "R08",
+     "R03"
+    ]
+   },
+   "verdict": "not_eligible"
+  }
+ ]
+}
