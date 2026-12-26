@@ -1,0 +1,82 @@
+import { type BooleanField, type BusinessFacts, type DocType } from "./schema";
+
+/** Helpers for reading and updating facts by field name. Pure: every update returns a new object. */
+
+export const docField = (type: DocType) => `doc:${type}`;
+export const ruleKey = (hash: string, ruleId: string) => `${hash.slice(0, 8)}:${ruleId}`;
+export const customField = (hash: string, ruleId: string) => `custom:${ruleKey(hash, ruleId)}`;
+
+export const EMPTY_FACTS: BusinessFacts = { answeredAt: {} };
+
+/** The fact field a yes/no rule depends on. */
+export const booleanSource = (field: BooleanField) => (field === "udyamRegistered" ? "msme" : field);
+
+export function readBoolean(facts: BusinessFacts, field: BooleanField): boolean | undefined {
+  switch (field) {
+    case "udyamRegistered": return facts.msme?.udyamRegistered;
+    case "notBlacklisted":
+    case "noPendingLitigation":
+    case "notInsolvent": return facts.declarations?.[field];
+    default: return facts[field];
+  }
+}
+
+export const isUnknown = (facts: BusinessFacts, field: string) => facts.unknown?.includes(field) ?? false;
+
+export function isAnswered(facts: BusinessFacts, field: string): boolean {
+  if (isUnknown(facts, field)) return true;
+  if (field.startsWith("doc:")) return facts.documents?.some((doc) => docField(doc.type) === field) ?? false;
+  if (field.startsWith("custom:")) return facts.custom?.[field] !== undefined;
+  if (field === "notBlacklisted" || field === "noPendingLitigation" || field === "notInsolvent") {
+    return facts.declarations?.[field] !== undefined;
+  }
+  return facts[field as keyof BusinessFacts] !== undefined;
+}
+
+type AnswerValue = unknown;
+
+/** Merges one answer. `undefined` records "I don't know". */
+export function applyAnswer(facts: BusinessFacts, field: string, value: AnswerValue, now = new Date()): BusinessFacts {
+  const cleared = clearFact(facts, field);
+  const answeredAt = { ...cleared.answeredAt, [field]: now.toISOString() };
+  if (value === undefined) return { ...cleared, answeredAt, unknown: [...(cleared.unknown ?? []), field] };
+
+  const base = { ...cleared, answeredAt };
+  if (field.startsWith("custom:")) return { ...base, custom: { ...base.custom, [field]: value as boolean } };
+  if (field.startsWith("doc:")) {
+    const type = field.slice(4) as DocType;
+    return { ...base, documents: [...(base.documents ?? []), { type, have: value as boolean }] };
+  }
+  if (field === "notBlacklisted" || field === "noPendingLitigation" || field === "notInsolvent") {
+    return { ...base, declarations: { ...base.declarations, [field]: value as boolean } };
+  }
+  if (field === "msme" && typeof value === "string") {
+    return {
+      ...base,
+      msme: value === "none" ? { udyamRegistered: false } : { udyamRegistered: true, category: value as "micro" | "small" | "medium" },
+    };
+  }
+  if (field === "turnover") return { ...base, turnover: mergeTurnover(facts.turnover, value as NonNullable<BusinessFacts["turnover"]>) };
+  return { ...base, [field]: value };
+}
+
+function mergeTurnover(old: BusinessFacts["turnover"], next: NonNullable<BusinessFacts["turnover"]>) {
+  const replaced = new Set(next.map((year) => year.fy));
+  return [...(old ?? []).filter((year) => !replaced.has(year.fy)), ...next].sort((a, b) => a.fy.localeCompare(b.fy));
+}
+
+export function clearFact(facts: BusinessFacts, field: string): BusinessFacts {
+  const { [field]: _at, ...answeredAt } = facts.answeredAt;
+  const base: BusinessFacts = { ...facts, answeredAt, unknown: facts.unknown?.filter((name) => name !== field) };
+  if (field.startsWith("custom:")) {
+    const { [field]: _old, ...custom } = facts.custom ?? {};
+    return { ...base, custom };
+  }
+  if (field.startsWith("doc:")) return { ...base, documents: facts.documents?.filter((doc) => docField(doc.type) !== field) };
+  if (field === "notBlacklisted" || field === "noPendingLitigation" || field === "notInsolvent") {
+    const { [field]: _old, ...declarations } = facts.declarations ?? {};
+    return { ...base, declarations };
+  }
+  const { [field as keyof BusinessFacts]: _old, ...rest } = base;
+  return { ...rest, answeredAt } as BusinessFacts;
+}
