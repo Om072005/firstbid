@@ -112,12 +112,15 @@ Every variable is explained in [`.env.example`](.env.example).
 
 ## Deploy on Vercel
 
-1. Import this repo.
-2. Add `GOOGLE_GENERATIVE_AI_API_KEY`.
-3. Create a **private** Blob store and link it. Without one, uploads are limited to 4 MB and results aren't cached between servers.
-4. Open `/api/health` to confirm the store and both models respond.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FOm072005%2Ffirstbid&project-name=firstbid&env=GOOGLE_GENERATIVE_AI_API_KEY&envDescription=A%20Gemini%20API%20key%20from%20Google%20AI%20Studio&envLink=https%3A%2F%2Faistudio.google.com%2Fapikey)
 
-`DEMO_MODE=true` turns off uploads and leaves the samples working.
+1. In Vercel, choose **Add New > Project** and import `Om072005/firstbid`. The defaults are right: Next.js, no custom build command.
+2. Before the first deploy, add the environment variable `GOOGLE_GENERATIVE_AI_API_KEY`.
+3. In the project's **Storage** tab, create a **private** Blob store and connect it. Vercel adds `BLOB_READ_WRITE_TOKEN` itself. Without a store, uploads are limited to 4 MB and results aren't shared between servers.
+4. Redeploy so the new variables take effect.
+5. Open `/api/health`. It should say `"ok": true` with `"kind": "blob"`.
+
+Functions run in Mumbai (`bom1`), set in `vercel.json`. `DEMO_MODE=true` turns off uploads and leaves the samples working.
 
 ## Limitations
 
