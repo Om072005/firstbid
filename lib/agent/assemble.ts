@@ -130,6 +130,8 @@ const sizeOf = (option: Works["options"][number]) => option.minInr ?? option.pct
 function areAlternatives(a: Requirement, b: Requirement): boolean {
   const [x, y] = [a.rule as Works, b.rule as Works];
   if (x.withinYears !== y.withinYears || !a.pages.some((page) => b.pages.includes(page))) return false;
+  // An option without a value isn't an alternative: joining it would let any small job pass.
+  if ([...x.options, ...y.options].some((option) => sizeOf(option) <= 0)) return false;
   if ([...x.options, ...y.options].some((option) => (option.minInr === undefined) !== (x.options[0].minInr === undefined))) return false;
   const options = [...x.options, ...y.options].sort((p, q) => q.count - p.count);
   return options.every((option, i) => i === 0 || (option.count < options[i - 1].count && sizeOf(option) > sizeOf(options[i - 1])));

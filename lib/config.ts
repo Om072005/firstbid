@@ -15,7 +15,7 @@ export const config = {
   get modelFallbacks() { return this.modelFallback.split(",").map((id) => id.trim()).filter(Boolean); },
   /** An OpenAI-compatible server for local development, e.g. Ollama. It gets page text instead of the PDF. */
   get localModelUrl() { return process.env.LOCAL_MODEL_URL; },
-  get promptVersion() { return process.env.PROMPT_VERSION || "v6"; },
+  get promptVersion() { return process.env.PROMPT_VERSION || "v7"; },
   get demoMode() { return process.env.DEMO_MODE === "true"; },
   get hasBlob() { return Boolean(process.env.BLOB_READ_WRITE_TOKEN); },
   get hasModel() { return Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.LOCAL_MODEL_URL); },

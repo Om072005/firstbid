@@ -95,6 +95,8 @@ describe("alternatives read as separate rules", () => {
   test("but two demands that add up stay separate", () => {
     expect(mergeRequirements([work(3, 3e6), work(1, 1e6)])).toHaveLength(2);
     expect(mergeRequirements([work(3, 1e6), work(1, 3e6, [9])])).toHaveLength(2);
+    const noValue = requirement({ kind: "similar_works", options: [{ count: 5 }], withinYears: 3 }, { summary: "5 projects.", pages: [7] });
+    expect(mergeRequirements([noValue, work(3, 1e6)])).toHaveLength(2);
   });
 });
 
