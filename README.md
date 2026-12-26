@@ -2,7 +2,9 @@
 
 **Can I bid on this tender? Find out in about a minute, with proof from the page.**
 
-Try it: https://firstbid-tenders.vercel.app
+**[Try it live](https://firstbid-tenders.vercel.app)** · **[Watch the 3-minute demo](https://github.com/Om072005/firstbid/releases/download/demo/firstbid-demo.mp4)** · [Architecture (PDF)](docs/architecture.pdf)
+
+[![A verdict on a real GeM bid: exempt from three rules as a micro enterprise, with the clause framed on page 3](docs/firstbid.png)](https://firstbid-tenders.vercel.app)
 
 Micro and small businesses bidding on GeM or a state portal for the first time read "₹50 lakh average turnover, 3 years' experience" on page 1 and close the tab. The same bid often exempts them two pages later. FirstBid reads the tender PDF, finds every eligibility rule and exemption, asks only the facts it needs, and gives a verdict where every reason opens the page and frames the clause.
 
@@ -37,6 +39,7 @@ Blue steps are the agent's. Everything else is code.
 - **Every claim has a quote, and code finds its page.** A quote that is on no page stays out of the verdict until you confirm it.
 - **Exemptions come only from the tender's own words**, and only after you say you qualify.
 - **Printed fields beat the model.** Where a GeM bid prints "MSE Exemption: No" or reserves the bid for small enterprises, code reads that line itself.
+- **Chat can't change the result.** If you write "I'm a startup", code shows the clause that covers startups and offers to add that to your answers, and then the rules are checked again. A chat reply that puts words in quotation marks is checked against the PDF first.
 - **"I don't know" is a valid answer.** The rule becomes unclear, with a tip on where to look.
 
 ### The agent's tools
@@ -65,18 +68,33 @@ You watch these decisions live while a tender is read: the tool, who chose it, w
 `tests/golden` holds hand-checked labels for the three tenders: 32 rules, their exemptions, and nine sellers with known verdicts.
 
 - **Rule engine:** given the labelled rules, all 32 quotes are located on a page and 9 of 9 verdicts are right. `npm test` checks this.
-- **Live reading:** `npm run eval` runs the agent on the three PDFs and compares it with the labels. Best recorded results, 26 December 2026, on Gemini's free tier:
+- **Live reading:** `npm run eval` runs the agent on the three PDFs and compares it with the labels. The last two full runs, 26 December 2026, on Gemini's free tier:
 
-| Measure | Result |
-|---|---|
-| Rules that decide the verdict, found | 20 of 21 |
-| All labelled rules, including routine papers | 26 of 32 |
-| Exemptions on the deciding rules | 9 of 9, none invented |
-| Quotes found in the PDF | 31 of 31 |
-| Verdicts right | 9 of 9 |
-| Time per tender | 15 to 44 s |
+| Measure | Run 1 | Run 2 |
+|---|---|---|
+| Verdicts right | 9 of 9 | 9 of 9 |
+| Exemptions on the deciding rules | 9 of 9 | 9 of 9 |
+| Exemptions the tender doesn't give | 0 | 0 |
+| Quotes found in the PDF | 34 of 34 | 31 of 31 |
+| Rules that decide the verdict, found | 19 of 21 | 18 of 21 |
+| All labelled rules, including routine papers | 26 of 32 | 23 of 32 |
+| Slowest tender | 20 s | 45 s |
 
-These are one run per tender. The prompts and checks were tuned on the same three tenders, and runs vary: earlier ones missed rules that these found. As a second check, we ran six other GeM tenders. Turnover, years of experience and MSE/startup exemptions matched the figures printed on page 1 in all six, after fixing errors that the first pass over them exposed.
+Runs vary. Three earlier runs that day found 16 to 18 of the 21 deciding rules, with the same 9 of 9 verdicts. The prompts and checks were tuned on these three tenders, so expect new ones to be harder.
+
+### On tenders it wasn't built around
+
+On 26 December 2026 we took bids that were open on GeM that day, plus two awkward files, and put them through the live site:
+
+| File | Result | Time |
+|---|---|---|
+| Housekeeping, BSNL Faridabad (GEM/2026/B/8432592) | Our made-up seller is short on turnover, exempt as a micro enterprise | 22 s |
+| Manpower, Chhattisgarh Urban Development (GEM/2026/B/8433847) | 11 rules, no MSE or startup relaxation, bid reserved for small enterprises | 26 s |
+| Security guards, Department of Posts (GEM/2026/B/8422342) | 5 rules, no relaxation | 23 s |
+| The Department of Posts bid as a scan with no text | 4 rules, no relaxation | 21 s |
+| A PDF that isn't a tender | Refused, with a message saying why | 14 s |
+
+Turnover, years of experience and MSE/startup relaxations matched the figures printed on page 1 of each bid. A first pass, before that table, exposed errors we then fixed: on the scan, the model had turned a printed "MSE Relaxation: No" into an exemption. Code now reads those answers itself.
 
 ## Design
 
@@ -130,7 +148,11 @@ Functions run in Mumbai (`bom1`), set in `vercel.json`. `DEMO_MODE=true` turns o
 - Scanned pages are read from their image, so their quotes can't be checked against text.
 - Joint ventures are only checked against a ban.
 - The rate limiter is per server instance, so it slows abuse but doesn't cap spending. Set a hard quota on the Gemini key before sharing the link.
-- On the free Gemini tier, reads can be slow or fail when Google is overloaded. The app then tries two other models.
+- On the free Gemini tier, reads can be slow or fail when Google is overloaded. The app then tries two backup models.
 - Not legal advice. Confirm with the tender document, its corrigenda and the issuing authority.
 
 Next: Hindi and Marathi output, extra PDFs for corrigenda, and finding tenders across portals.
+
+## Licence
+
+[MIT](LICENSE). The adapted React Bits components keep their own licence, in `components/reactbits`. `docs/architecture.pdf` is the original plan, written under the working name TenderLens; where the two differ, this README is right.
