@@ -186,6 +186,12 @@ describe("GeM exemption fields overrule the model", () => {
   });
 });
 
+test("an office in the buyer's state is a rule, not just a paper", () => {
+  const read = (quote: string) => toRequirement(RawRequirementSchema.parse({ category: "technical_capacity", summary: quote, quote, rule: { kind: "document", docType: "office_proof" } }), 0, { pageTexts: [quote], scannedPages: [] }, []).rule.kind;
+  expect(read("An office of the Service Provider must be located in the state of Consignee.")).toBe("freeform");
+  expect(read("Upload address proof of the registered office.")).toBe("document");
+});
+
 test("the manufacturer's turnover isn't checked against the seller's", () => {
   const read = (summary: string) => toRequirement(RawRequirementSchema.parse({ category: "turnover", summary, quote: summary, rule: { kind: "min_amount", field: "turnover", amount: "100", unit: "lakh" } }), 0, { pageTexts: [summary], scannedPages: [] }, []).rule.kind;
   expect(read("OEM average annual turnover of 100 lakh.")).toBe("freeform");

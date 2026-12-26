@@ -37,6 +37,8 @@ const FIELD_WORDS: Partial<Record<BooleanField, RegExp>> = {
   isJointVenture: /joint|consorti/i, gstRegistered: /gst|goods and services tax/i, panAvailable: /\bpan\b|permanent account/i, isMse: /micro|small|\bmsm?es?\b/i, udyamRegistered: /ud+yam|udyog|\bmsm?es?\b|micro/i, startupRecognised: /start\s*-?up/i,
 };
 function fitsWords(rule: Rule, text: string): boolean {
+  // Having an office in the buyer's state decides the bid. Filed as a paper, it would pass for routine.
+  if (rule.kind === "document") return !(rule.docType === "office_proof" && /\b(?:located|situated|presence)\b/i.test(text));
   // "50% of bid quantity" is a share of units supplied, not of the estimated value.
   if (rule.kind === "similar_works") return !(/bid quantity/i.test(text) && rule.options.some((option) => option.pctOfEstimate !== undefined));
   return rule.kind !== "boolean" || (FIELD_WORDS[rule.field]?.test(text) ?? true);
