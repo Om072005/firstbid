@@ -15,7 +15,7 @@ export const VERDICT_WORDS: Record<Evaluation["verdict"], string> = {
 export function verdictHeadline(evaluation: Evaluation): { lead: string; punch: string } {
   const { score, verdict, questions, assessments, checklist } = evaluation;
   const exempt = score.exemptionsUsed.length;
-  const shortOnPaper = assessments.some((item) => item.status === "not_met" && item.exemptionPending) ||
+  const shortOnPaper = score.shortOnPaper > 0 ||
     assessments.some((item) => item.status === "met_by_exemption" && item.evidence);
   const papers = checklist.filter((item) => item.state !== "have").length;
 

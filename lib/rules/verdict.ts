@@ -13,11 +13,14 @@ export function decideVerdict(requirements: Requirement[], assessments: Assessme
 /** Not met, with no unanswered exemption that could still cover it. */
 export const isBlocker = (item: Assessment) => item.counts && item.status === "not_met" && !item.exemptionPending;
 
-export function scoreOf(assessments: Assessment[]): Evaluation["score"] {
+export function scoreOf(assessments: Assessment[], routine: number): Evaluation["score"] {
   const counted = assessments.filter((item) => item.counts);
+  const deciding = assessments.filter((item) => item.deciding);
   return {
-    met: counted.filter((item) => item.status === "met" || item.status === "met_by_exemption").length,
-    mandatory: counted.length,
+    met: deciding.filter((item) => item.status === "met" || item.status === "met_by_exemption").length,
+    deciding: deciding.length,
+    routine,
+    shortOnPaper: counted.filter((item) => item.status === "not_met" && item.exemptionPending).length,
     blockers: counted.filter(isBlocker).map((item) => item.requirementId),
     exemptionsUsed: counted.filter((item) => item.status === "met_by_exemption").map((item) => item.requirementId),
     exemptionsPossible: counted.filter((item) => item.exemptionPending).map((item) => item.requirementId),

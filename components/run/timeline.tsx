@@ -3,6 +3,7 @@
 import type { Stage } from "@/lib/agent/pipeline";
 import type { RunState } from "@/lib/client/use-run";
 import StatusMark from "@/components/reactbits/StatusMark";
+import { describeRules } from "@/lib/rules/rule-rows";
 import ThoughtLine from "@/components/reactbits/ThoughtLine";
 
 const NAMES: [Stage, string][] = [
@@ -12,10 +13,9 @@ const seconds = (ms?: number) => (ms === undefined ? "" : ms < 1000 ? "<1 s" : `
 
 export function Timeline({ run }: { run: RunState & { cancel: () => void } }) {
   if (run.phase === "ready") {
-    const rules = run.requirements.length;
     return (
       <p className="flex flex-wrap gap-x-3 text-sm" aria-live="polite">
-        <span>Read {run.meta?.pageCount} pages, found {rules} rules</span>
+        <span>Read {run.meta?.pageCount} pages, found {(run.meta?.lots.length ?? 0) > 1 ? `${run.requirements.length} rules across ${run.meta!.lots.length} lots` : describeRules(run.requirements)}</span>
         <span className="text-ink-2">{run.live ? "just now" : run.extraction?.promptVersion === "samples" ? "checked by hand" : "from an earlier read"}</span>
       </p>
     );

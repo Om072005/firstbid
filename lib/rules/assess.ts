@@ -2,6 +2,7 @@ import { ruleKey } from "@/lib/facts";
 import type { Assessment, BusinessFacts, Requirement, Status } from "@/lib/schema";
 import { evaluateRule, type EvalContext, type RuleResult } from "./evaluate";
 import { qualifiesFor } from "./exemptions";
+import { groupOf } from "./rule-rows";
 
 export const EVIDENCE_PREFIX = "Without the exemption: ";
 export const HOLDER = { mse: "a micro or small enterprise", startup: "a recognised startup", other: "an exempt bidder" };
@@ -9,7 +10,7 @@ export const HOLDER = { mse: "a micro or small enterprise", startup: "a recognis
 /** Assesses one requirement. Exemptions are weighed before the rule they relax asks for anything. */
 export function assessRequirement(requirement: Requirement, facts: BusinessFacts, ctx: EvalContext): Assessment {
   const base = withConflict(requirement, facts, ctx);
-  const common = { requirementId: requirement.id, counts: countsTowardVerdict(requirement, facts, ctx, base.status) };
+  const common = { requirementId: requirement.id, ...weightOf(requirement, facts, ctx, base.status) };
   if (base.status === "met") return { ...common, ...base };
 
   const checks = requirement.exemptions.map((exemption, index) => ({ exemption, index, ...qualifiesFor(exemption, facts) }));
@@ -64,15 +65,15 @@ function withConflict(requirement: Requirement, facts: BusinessFacts, ctx: EvalC
 }
 
 /**
- * Unverified rules stay out until the user confirms them. Routine declarations and documents become
- * checklist items, and only a declaration the user cannot honestly make turns into a blocker.
+ * Deciding rules always count. Unverified ones stay out until the user confirms them. Routine declarations and documents
+ * become checklist items, and only a declaration the user cannot honestly make turns into a blocker.
  */
-function countsTowardVerdict(requirement: Requirement, facts: BusinessFacts, ctx: EvalContext, status: Status): boolean {
-  if (!requirement.mandatory) return false;
-  if (requirement.citation === "unverified" && !facts.confirmed?.includes(ruleKey(ctx.hash, requirement.id))) return false;
-  if (requirement.rule.kind === "document") return false;
-  if (requirement.standard) return requirement.rule.kind === "boolean" && status === "not_met";
-  return true;
+function weightOf(requirement: Requirement, facts: BusinessFacts, ctx: EvalContext, status: Status): Pick<Assessment, "counts" | "deciding"> {
+  const isConfirmed = Boolean(facts.confirmed?.includes(ruleKey(ctx.hash, requirement.id)));
+  const deciding = groupOf(requirement, isConfirmed) === "deciding";
+  const isVerified = requirement.citation !== "unverified" || isConfirmed;
+  const failedDeclaration = requirement.mandatory && isVerified && requirement.standard && requirement.rule.kind === "boolean" && status === "not_met";
+  return { deciding, counts: deciding || failedDeclaration };
 }
 
 export const unique = <T>(items: T[]) => [...new Set(items)];

@@ -76,13 +76,13 @@ function TenderFacts({ extraction: { meta }, evaluation }: Props) {
 function Result({ extraction, evaluation }: Props) {
   const { lead, punch } = verdictHeadline(evaluation);
   const why = verdictReason(extraction.requirements, evaluation);
-  const { met, mandatory, blockers } = evaluation.score;
+  const { met, deciding, routine, blockers, shortOnPaper } = evaluation.score;
   return (
     <section className="report-result">
       <div>Result: <strong>{VERDICT_WORDS[evaluation.verdict]}</strong></div>
       <p className="report-verdict">{lead} {punch}</p>
       {why && <p>{keepYears(why.text)}{why.page && ` (page ${why.page})`}</p>}
-      {mandatory > 0 && <p className="report-soft">{met} of {mandatory} deciding rules met. {blockers.length} {blockers.length === 1 ? "blocker" : "blockers"}.</p>}
+      {deciding > 0 && <p className="report-soft">{met} of {deciding} deciding rules met{routine > 0 && `, plus ${routine} routine`}. {blockers.length} {blockers.length === 1 ? "hard blocker" : "hard blockers"}{shortOnPaper > 0 && `, ${shortOnPaper} short on paper with an exemption still open`}.</p>}
     </section>
   );
 }

@@ -33,8 +33,8 @@ export function Headline({ lead, punch, as: Tag = "h1" }: { lead: string; punch:
   );
 }
 
-export const Stat = ({ value, label }: { value: React.ReactNode; label: string }) => (
-  <div><div className="stat tabular-nums">{value}</div><div className="mt-1 text-sm text-ink-2">{label}</div></div>
+export const Stat = ({ value, label, note }: { value: React.ReactNode; label: string; note?: string }) => (
+  <div><div className="stat tabular-nums">{value}</div><div className="mt-1 text-sm text-ink-2">{label}{note && <span className="block">{note}</span>}</div></div>
 );
 
 export const STATUS: Record<RowStatus, { word: string; color: string }> = {

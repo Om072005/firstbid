@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { evaluate } from "@/lib/rules/evaluation";
+import { describeRules } from "@/lib/rules/rule-rows";
 import { verdictHeadline } from "@/lib/headline";
 import { SAMPLES } from "@/lib/sample-list";
 import { sampleExtraction, samplePages } from "@/lib/samples";
@@ -42,7 +43,10 @@ test("the Mumbai story: short on paper, exempt after one answer", async () => {
   const before = evaluate({ extraction, facts: sample.facts, now: NOW });
   expect(verdictHeadline(before)).toEqual({ lead: "Not eligible on paper.", punch: "But 3 rules have exemptions." });
   expect(before.questions[0].field).toBe("msme");
+  expect(describeRules(extraction.requirements)).toBe("10 rules: 5 deciding, 5 routine");
+  expect(before.score).toMatchObject({ deciding: 5, routine: 5 });
   const after = evaluate({ extraction, facts: applyAnswer(sample.facts, "msme", "micro"), now: NOW });
+  expect(after.score).toMatchObject({ met: 3, deciding: 5, routine: 5 });
   expect(after.score.exemptionsUsed).toEqual(["R01", "R02", "R03"]);
   expect(after.questions.map((item) => item.field)).not.toContain("startupRecognised");
 });

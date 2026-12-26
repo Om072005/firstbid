@@ -17,7 +17,7 @@ describe("verdict", () => {
   test("one knockout beats a high score", () => {
     const met = Array.from({ length: 9 }, (_, i) => gst(`R0${i + 1}`));
     const result = run([...met, requirement(EXPERIENCE_RULE, { id: "R10" })], facts({ gstRegistered: true, experienceYears: 0 }));
-    expect(result).toMatchObject({ verdict: "not_eligible", score: { met: 9, mandatory: 10, blockers: ["R10"] } });
+    expect(result).toMatchObject({ verdict: "not_eligible", score: { met: 9, deciding: 10, blockers: ["R10"] } });
   });
   test("missing facts mean we can't tell yet", () => expect(run([gst("R01")]).verdict).toBe("cannot_determine"));
   test("eligible only once the papers are ready", () => {
@@ -35,6 +35,13 @@ describe("verdict", () => {
     const rule = requirement({ kind: "boolean", field: "notBlacklisted", expected: true }, { standard: true });
     expect(run([rule]).verdict).toBe("eligible_with_gaps");
     expect(run([rule], facts({ declarations: { notBlacklisted: false } })).verdict).toBe("not_eligible");
+  });
+  test("the deciding total never moves, whatever the seller answers", () => {
+    const rules = [requirement(TURNOVER_RULE, exempt), gst("R02"), requirement({ kind: "boolean", field: "notBlacklisted", expected: true }, { id: "R03", standard: true }), requirement({ kind: "document", docType: "emd_proof" }, { id: "R04" })];
+    const answers = [facts(), facts({ turnover: turnover(1, 1, 1) }), facts({ turnover: turnover(1, 1, 1), msme: micro }), facts({ declarations: { notBlacklisted: false }, gstRegistered: false })];
+    expect(answers.map((value) => run(rules, value).score).map(({ deciding, routine }) => [deciding, routine])).toEqual([[2, 2], [2, 2], [2, 2], [2, 2]]);
+    expect(run(rules, answers[1]).score).toMatchObject({ shortOnPaper: 1, blockers: [] });
+    expect(run(rules, answers[3]).score.blockers).toEqual(["R02", "R03"]);
   });
   test("exemption path: short on turnover, eligible as an MSE, certificate on the checklist", () => {
     const rules = [requirement(TURNOVER_RULE, exempt), requirement(EXPERIENCE_RULE, { id: "R02", ...exempt })];

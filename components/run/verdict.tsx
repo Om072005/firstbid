@@ -56,8 +56,8 @@ export function Score({ evaluation }: { evaluation: Evaluation }) {
     <section aria-label="Score">
       {evaluation.verdict !== "no_criteria_found" && !evaluation.needsLot && (
         <div className="grid max-w-lg grid-cols-3 gap-4">
-          <Stat value={<><Count to={score.met} /> / {score.mandatory}</>} label="rules met" />
-          <Stat value={<Count to={score.blockers.length} />} label={score.blockers.length === 1 ? "blocker" : "blockers"} />
+          <Stat value={<><Count to={score.met} /> / {score.deciding}</>} label="deciding rules met" note={score.routine ? `+${score.routine} routine` : undefined} />
+          <Stat value={<Count to={score.blockers.length} />} label={score.blockers.length === 1 ? "hard blocker" : "hard blockers"} note={score.shortOnPaper ? `${score.shortOnPaper} ${score.shortOnPaper === 1 ? "rule" : "rules"} short on paper` : undefined} />
           {closing && <Stat value={closing.closed ? "Closed" : <Count to={closing.daysLeft ?? 0} />} label={closing.closed ? day(closing.at!) : closing.daysLeft === 1 ? "day to closing" : "days to closing"} />}
         </div>
       )}

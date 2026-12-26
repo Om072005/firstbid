@@ -222,7 +222,9 @@ export type Assessment = {
   /** Falls short today, but an exemption the user has not answered yet would cover it. */
   exemptionPending?: boolean;
   exemptionIndex?: number;
-  /** Whether this row takes part in the verdict. */
+  /** One of the rules the "deciding rules" total is made of. Fixed for a tender, whatever the answers. */
+  deciding: boolean;
+  /** Whether this row takes part in the verdict: every deciding rule, plus a routine declaration that fails. */
   counts: boolean;
 };
 
@@ -260,7 +262,7 @@ export type Evaluation = {
   assessments: Assessment[];
   questions: Question[];
   verdict: Verdict;
-  score: { met: number; mandatory: number; blockers: string[]; exemptionsUsed: string[]; exemptionsPossible: string[] };
+  score: { met: number; deciding: number; routine: number; shortOnPaper: number; blockers: string[]; exemptionsUsed: string[]; exemptionsPossible: string[] };
   checklist: ChecklistItem[];
   deadlines: Deadline[];
   needsLot: boolean;

@@ -3,6 +3,7 @@ import { assessRequirement } from "./assess";
 import { buildChecklist } from "./checklist";
 import { closingTime, computeDeadlines } from "./deadlines";
 import { planQuestions } from "./questions";
+import { groupOf } from "./rule-rows";
 import { decideVerdict, scoreOf } from "./verdict";
 
 type Input = { extraction: Extraction; facts: BusinessFacts; lotId?: string; judgements?: Judgements; now?: Date };
@@ -27,7 +28,7 @@ export function evaluate({ extraction, facts, lotId, judgements = {}, now = new 
     assessments,
     questions: needsLot ? [] : planQuestions({ extraction, requirements, assessments, facts, closing }),
     verdict: needsLot && verdict !== "not_eligible" ? "cannot_determine" : verdict,
-    score: scoreOf(assessments),
+    score: scoreOf(assessments, requirements.filter((item) => groupOf(item, false) === "routine").length),
     checklist,
     deadlines: computeDeadlines(meta, now),
   };
