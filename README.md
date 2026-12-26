@@ -91,6 +91,7 @@ On 26 December 2026 we took bids that were open on GeM that day, plus two awkwar
 | Housekeeping, BSNL Faridabad (GEM/2026/B/8432592) | Our made-up seller is short on turnover, exempt as a micro enterprise | 22 s |
 | Manpower, Chhattisgarh Urban Development (GEM/2026/B/8433847) | 11 rules, no MSE or startup relaxation, bid reserved for small enterprises | 26 s |
 | Security guards, Department of Posts (GEM/2026/B/8422342) | 5 rules, no relaxation | 23 s |
+| Security guards, West Bengal health department (GEM/2026/B/8441725) | 5 rules, no relaxation | 21 s |
 | The Department of Posts bid as a scan with no text | 4 rules, no relaxation | 21 s |
 | A PDF that isn't a tender | Refused, with a message saying why | 14 s |
 
