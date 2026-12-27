@@ -12,11 +12,11 @@ import { isWide, useWide } from "@/lib/client/use-wide";
 import { describeFact } from "@/lib/fact-text";
 import { applyAnswer, EMPTY_FACTS } from "@/lib/facts";
 import { judgementKey } from "@/lib/rules/evaluate";
-import { VERDICT_WORDS, verdictHeadline } from "@/lib/headline";
+import { headlineText, VERDICT_WORDS } from "@/lib/headline";
 import { closingTime } from "@/lib/rules/deadlines";
 import { evaluate } from "@/lib/rules/evaluation";
 import type { Sample } from "@/lib/sample-list";
-import { BusinessFactsSchema, type Evaluation, type Extraction, type Judgements, JudgementsSchema, type Question, type Warning } from "@/lib/schema";
+import { BusinessFactsSchema, type Extraction, type Judgements, JudgementsSchema, type Question, type Warning } from "@/lib/schema";
 import { Crosshair, Label, ThemeToggle } from "@/components/ui";
 import { AgentLog } from "./agent-log";
 import { ChatDrawer } from "./chat-drawer";
@@ -164,14 +164,9 @@ function Results({ extraction, factsKey, sample, chat, onCloseChat }: ResultsPro
         : <RulesTable extraction={extraction} assessments={evaluation.assessments} confirmed={facts.confirmed ?? []} onConfirm={(key) => setFacts({ ...facts, confirmed: [...(facts.confirmed ?? []), key] })} />}
       <DetailTabs extraction={extraction} evaluation={evaluation} facts={facts} onAnswer={onAnswer} />
       <Report extraction={extraction} evaluation={evaluation} facts={facts} seller={sample?.seller} />
-      {chat && <ChatDrawer hash={hash} facts={facts} lotId={evaluation.lotId} headline={headline(evaluation)} onAnswer={(field, value) => { onAnswer(field, value); setLast(undefined); }} onClose={onCloseChat} />}
+      {chat && <ChatDrawer hash={hash} facts={facts} lotId={evaluation.lotId} headline={headlineText(evaluation)} onAnswer={(field, value) => { onAnswer(field, value); setLast(undefined); }} onClose={onCloseChat} />}
     </>
   );
-}
-
-function headline(evaluation: Evaluation): string {
-  const { lead, punch } = verdictHeadline(evaluation);
-  return `${lead} ${punch}`;
 }
 
 function Notices({ warnings }: { warnings: Warning[] }) {

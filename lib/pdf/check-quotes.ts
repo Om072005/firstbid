@@ -19,12 +19,12 @@ function quotesIn(text: string): string[] {
 
 /**
  * Holds a streamed answer back one line at a time, and drops a line that quotes words the tender doesn't contain.
- * A page number next to an invented quote would make it look proven.
+ * A page number next to an invented quote would make it look proven. Lines that pass go through `review` last.
  */
-export function quoteChecker(pageTexts: string[], scannedPages: number[]) {
+export function quoteChecker(pageTexts: string[], scannedPages: number[], review: (line: string) => string = (line) => line) {
   let held = "";
   const check = (line: string) =>
-    quotesIn(line.trimEnd()).every((quote) => locateQuote(quote, pageTexts, scannedPages).citation !== "unverified") ? line : `${LEFT_OUT}${line.endsWith("\n") ? "\n" : ""}`;
+    quotesIn(line.trimEnd()).every((quote) => locateQuote(quote, pageTexts, scannedPages).citation !== "unverified") ? review(line) : `${LEFT_OUT}${line.endsWith("\n") ? "\n" : ""}`;
   return {
     push(text: string): string {
       const lines = (held + text).split(/(?<=\n)/);

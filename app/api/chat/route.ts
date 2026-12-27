@@ -3,11 +3,13 @@ import { z } from "zod";
 import { modelLadder, restModel } from "@/lib/agent/model";
 import { CHAT_SYSTEM } from "@/lib/agent/prompts";
 import { encodeNote, toolNote } from "@/lib/chat-notes";
-import { asksForResult, CLAIM_CLOSING, CLAIM_NOTE, claimReply, newClaims } from "@/lib/claims";
+import { decisionGuard, winReply } from "@/lib/chat-guard";
+import { CLAIM_CLOSING, CLAIM_NOTE, claimReply, claimsToAnswer, newClaims } from "@/lib/claims";
 import { config } from "@/lib/config";
 import { draftCoverLetter } from "@/lib/cover-letter";
 import { AppError, errorResponse } from "@/lib/errors";
 import { EMPTY_FACTS } from "@/lib/facts";
+import { headlineText } from "@/lib/headline";
 import { quoteChecker } from "@/lib/pdf/check-quotes";
 import { searchPages } from "@/lib/pdf/search";
 import { enforceLimit } from "@/lib/ratelimit";
@@ -36,9 +38,13 @@ export async function POST(request: Request) {
     if (!tender) throw new AppError("not_found");
     const { extraction, pages } = tender;
     const evaluation = evaluate({ extraction, facts, lotId });
-    const claims = newClaims(messages.filter((message) => message.role === "user").map((message) => message.content), facts);
+    const said = messages.filter((message) => message.role === "user").map((message) => message.content);
+    const win = winReply(messages.at(-1)!.content, headlineText(evaluation));
+    if (win) return new Response(win, { headers: REPLY_HEADERS });
+    const inCode = claimsToAnswer(said, facts);
+    if (inCode.length) return new Response(claimReply(inCode, facts, extraction.requirements, evaluation.assessments), { headers: REPLY_HEADERS });
+    const claims = newClaims(said, facts);
     const instructions = claims.length ? `${CHAT_SYSTEM}\n\n${CLAIM_NOTE}` : CHAT_SYSTEM;
-    if (claims.length && asksForResult(messages.at(-1)!.content)) return new Response(claimReply(claims, facts, extraction.requirements), { headers: REPLY_HEADERS });
 
     const tools = {
       search_tender: tool({
@@ -78,7 +84,7 @@ export async function POST(request: Request) {
       for (const choice of modelLadder()) {
         let failed: unknown;
         let wrote = false;
-        const checked = quoteChecker(pages, extraction.meta.scannedPages);
+        const checked = quoteChecker(pages, extraction.meta.scannedPages, decisionGuard(evaluation));
         const stall = new AbortController();
         const timer = setTimeout(() => { stall.abort(); restModel(choice.id); }, FIRST_WORD_MS);
         const result = streamText({

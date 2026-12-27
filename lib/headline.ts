@@ -12,6 +12,12 @@ export const VERDICT_WORDS: Record<Evaluation["verdict"], string> = {
 };
 
 /** The two-tone verdict: grey sets it up, black is the news. */
+/** The headline as one line of text. */
+export function headlineText(evaluation: Evaluation): string {
+  const { lead, punch } = verdictHeadline(evaluation);
+  return `${lead} ${punch}`;
+}
+
 export function verdictHeadline(evaluation: Evaluation): { lead: string; punch: string } {
   const { score, verdict, questions, assessments, checklist } = evaluation;
   const exempt = score.exemptionsUsed.length;
