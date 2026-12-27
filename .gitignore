@@ -48,3 +48,7 @@ next-env.d.ts
 
 # Video renders
 /brag-output*/
+
+# Presentations
+*.ppt
+*.pptx
