@@ -2,7 +2,7 @@
 
 **Can I bid on this tender? Find out in about a minute, with proof from the page.**
 
-**[Try it live](https://firstbid-tenders.vercel.app)** · **[Watch the 3-minute demo](https://firstbid-tenders.vercel.app/demo.mp4)** · [Architecture (PDF)](docs/architecture.pdf)
+**[Try it live](https://firstbid-tenders.vercel.app)** · **[Watch the 3-minute demo](https://firstbid-tenders.vercel.app/demo.mp4)** · 
 
 [![A verdict on a real GeM bid: exempt from three rules as a micro enterprise, with the clause framed on page 3](docs/firstbid.png)](https://firstbid-tenders.vercel.app)
 
