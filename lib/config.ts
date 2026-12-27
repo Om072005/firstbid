@@ -10,7 +10,7 @@ export const MAX_PAGES = 300;
 
 export const config = {
   get modelPrimary() { return process.env.MODEL_PRIMARY || "gemini-3.5-flash-lite"; },
-  get modelFallback() { return process.env.MODEL_FALLBACK || "gemini-3.1-flash-lite,gemini-3.6-flash"; },
+  get modelFallback() { return process.env.MODEL_FALLBACK || "gemini-3.1-flash-lite"; },
   /** Tried in order; each Gemini model has its own quota, so a second name helps on the free tier. */
   get modelFallbacks() { return this.modelFallback.split(",").map((id) => id.trim()).filter(Boolean); },
   /** An OpenAI-compatible server for local development, e.g. Ollama. It gets page text instead of the PDF. */

@@ -39,7 +39,7 @@ Blue steps are the agent's. Everything else is code.
 - **Every claim has a quote, and code finds its page.** A quote that is on no page stays out of the verdict until you confirm it.
 - **Exemptions come only from the tender's own words**, and only after you say you qualify.
 - **Printed fields beat the model.** Where a GeM bid prints "MSE Exemption: No" or reserves the bid for small enterprises, code reads that line itself.
-- **Chat can't change the result.** If you write "I'm a startup", code shows the clause that covers startups and offers to add that to your answers, and then the rules are checked again. A chat reply that puts words in quotation marks is checked against the PDF first.
+- **Chat can't change the result.** If your question mentions being a startup or a small enterprise, in any wording, code answers it instead of the model: it shows the clause for that group and offers to add it to your answers, and then the rules are checked again. A chat reply that puts words in quotation marks is checked against the PDF first.
 - **"I don't know" is a valid answer.** The rule becomes unclear, with a tip on where to look.
 
 ### The agent's tools
@@ -149,7 +149,7 @@ Functions run in Mumbai (`bom1`), set in `vercel.json`. `DEMO_MODE=true` turns o
 - Scanned pages are read from their image, so their quotes can't be checked against text.
 - Joint ventures are only checked against a ban.
 - The rate limiter is per server instance, so it slows abuse but doesn't cap spending. Set a hard quota on the Gemini key before sharing the link.
-- On the free Gemini tier, reads can be slow or fail when Google is overloaded. The app then tries two backup models.
+- On the free Gemini tier, reads can be slow or fail when Google is overloaded. The app then tries one backup model, `gemini-3.1-flash-lite`. The larger Flash models were tested too, but on this tier they time out or allow only a few calls a minute.
 - Not legal advice. Confirm with the tender document, its corrigenda and the issuing authority.
 
 Next: Hindi and Marathi output, extra PDFs for corrigenda, and finding tenders across portals.
